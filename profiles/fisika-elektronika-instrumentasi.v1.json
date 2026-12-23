@@ -1,22 +1,38 @@
 {
   "profile_id": "fisika-elektronika-instrumentasi",
   "display_name": "Fisika Elektronika dan Instrumentasi",
-  "profile_version": "0.1.0-draft",
+  "profile_version": "0.2.0-draft",
   "profile_scope": "discipline_pilot_baseline",
-  "profile_status": "draft_pending_institution_mapping",
+  "profile_status": "draft_pending_department_level_rules",
   "official_institution_profile": false,
-  "institution": null,
-  "faculty": null,
-  "formal_program_name": null,
-  "degree_level": "undergraduate",
+  "institution": {
+    "name": "Universitas Hasanuddin",
+    "location": "Makassar, Sulawesi Selatan, Indonesia",
+    "official_url": "https://www.unhas.ac.id/"
+  },
+  "faculty": {
+    "name": "Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA)",
+    "official_url": "https://sci.unhas.ac.id/"
+  },
+  "formal_program_name": "Program Studi Sarjana Fisika",
+  "degree_level": "undergraduate_bachelor",
   "effective_date": null,
   "language": "id",
-  "purpose": "Configurable discipline baseline for AVYRA's first research-supervisor workflow pilot. Not an official university curriculum, accreditation standard, or institutional assessment rubric.",
+  "purpose": "Campus-aligned draft for the Fisika Elektronika dan Instrumentasi discipline pilot under Program Studi Sarjana Fisika, FMIPA, Universitas Hasanuddin. This is not an institution-approved profile; department-level proposal rules and templates remain to be verified.",
   "pilot_decisions": {
     "selected_by_product_owner": true,
     "selected_field": "Fisika Elektronika dan Instrumentasi",
-    "formal_program_identity_confirmed": false,
-    "institution_documents_received": false
+    "institution_confirmed": true,
+    "confirmed_institution": "Universitas Hasanuddin",
+    "formal_program_identity_confirmed": true,
+    "formal_program_name": "Program Studi Sarjana Fisika",
+    "faculty_confirmed": true,
+    "faculty_name": "Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA)",
+    "selected_field_is_formal_program_name": false,
+    "institution_documents_received": false,
+    "official_public_sources_reviewed": true,
+    "department_specific_proposal_template_received": false,
+    "department_specific_proposal_rubric_received": false
   },
   "focus_areas": [
     {
@@ -394,7 +410,8 @@
         "weight_percent": 6,
         "applies_to": "all"
       }
-    ]
+    ],
+    "institutional_alignment_note": "The institution-specific rules above are sourced from university-wide final-project guidance and the 2025 skripsi assessment rubric. They must remain separate from the provisional 55/45 hybrid review weights. The 2025 skripsi rubric is not to be re-labeled as an official proposal-stage rubric."
   },
   "review_severity": [
     {
@@ -419,17 +436,19 @@
     }
   ],
   "proposal_structure": {
-    "status": "pending_official_institution_template",
-    "provisional_default": [
-      "Bab I — Pendahuluan",
-      "Bab II — Tinjauan Pustaka/Landasan Teori",
-      "Bab III — Metodologi Penelitian"
-    ],
-    "note": "Replace this provisional outline with the official guide/template supplied by the selected institution."
+    "status": "pending_sarjana_fisika_proposal_guide_and_approved_template",
+    "provisional_default": [],
+    "note": "Do not label a generic Bab I–III outline as the official Unhas proposal structure. The university-wide 2023 guide maps the FINAL skripsi structure and says literature-review substance is integrated into the Introduction; it does not by itself establish the proposal format. Keep proposal section names/order configurable until the current Sarjana Fisika/FMIPA proposal guide or template is obtained."
   },
   "citation_style": {
     "value": null,
-    "status": "pending_institution_guidance"
+    "status": "pending_program_level_selection",
+    "allowed_by_university_wide_guide": [
+      "Harvard",
+      "Vancouver",
+      "other style consistent with the discipline and target journal"
+    ],
+    "note": "Do not force one citation style until the current Sarjana Fisika/FMIPA instruction or supervisor confirms it."
   },
   "safety_and_integrity": {
     "no_fabricated_measurements_or_results": true,
@@ -439,14 +458,155 @@
     "novelty_claims_require_literature_provenance_and_search_limitations": true
   },
   "required_institution_mapping": [
-    "institution",
-    "faculty",
-    "formal_program_or_concentration_name",
-    "degree_level",
-    "official_proposal_guide",
-    "official_assessment_rubric",
-    "approved_proposal_template",
-    "citation_and_reference_rules",
-    "laboratory_and_electrical_safety_guidance"
-  ]
+    "official_program_level_proposal_guide",
+    "approved_sarjana_fisika_proposal_template",
+    "faculty_or_department_proposal_seminar_rubric",
+    "program_level_citation_and_reference_rules",
+    "laboratory_access_and_electrical_safety_guidance"
+  ],
+  "department_name": "Departemen Fisika",
+  "campus_mapping": {
+    "status": "partial_draft",
+    "checked_on": "2026-12-24",
+    "official_program_identity": {
+      "program_name": "Program Studi Sarjana Fisika",
+      "faculty": "Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA)",
+      "department": "Departemen Fisika",
+      "degree_title": "S.Si.",
+      "note": "Fisika Elektronika dan Instrumentasi is the selected discipline area for this AVYRA pilot, not the formal program name shown on the official program site."
+    },
+    "program_learning_outcomes": [
+      "Memahami konsep umum prinsip dan aplikasi matematika, komputasi, dan fisika instrumentasi.",
+      "Mampu mengoperasikan instrumentasi fisik di laboratorium, melakukan percobaan, dan menginterpretasikan hasilnya.",
+      "Mampu menunjukkan kinerja mandiri, bermutu, dan terukur.",
+      "Mampu mengambil keputusan berdasarkan analisis informasi dan data.",
+      "Mampu menyusun deskripsi saintifik hasil kajian dalam bentuk skripsi atau laporan tugas akhir."
+    ],
+    "facilities_listed_by_program": [
+      "Laboratorium Elektronika dan Instrumentasi",
+      "Laboratorium Material dan Energi",
+      "Laboratorium Teori dan Komputasi",
+      "Laboratorium Optik Spektroskopi dan Medik"
+    ],
+    "facility_access_note": "The official program site lists these facilities. Listing does not establish that a particular student has permission, scheduling access, equipment availability, or supervision; AVYRA must ask and record these separately.",
+    "official_documents": [
+      {
+        "id": "unhas-ta-guide-10438-2023",
+        "title": "Pedoman Tugas Akhir Mahasiswa di Lingkup Universitas Hasanuddin",
+        "issuing_authority": "Rektor Universitas Hasanuddin",
+        "document_number": "10438/UN4.1/KEP/2023",
+        "effective_date": "2023-10-28",
+        "url": "https://www.unhas.ac.id/dokumen/keputusan-rektor-10438-2023-pedoman-tugas-akhir-mahasiswa/?lang=id",
+        "mapped_topics": [
+          "struktur skripsi",
+          "bahasa",
+          "format naskah",
+          "sitasi dan kepustakaan"
+        ],
+        "scope_note": "University-wide final-project writing guide. It is not sufficient evidence of the current Sarjana Fisika proposal template."
+      },
+      {
+        "id": "unhas-ta-assessment-10949-2025",
+        "title": "Rubrik dan Mekanisme Penilaian Bentuk Tugas Akhir Mahasiswa",
+        "issuing_authority": "Rektor Universitas Hasanuddin",
+        "document_number": "10949/UN4.1/KEP/2025",
+        "effective_date": "2025-07-30",
+        "url": "https://www.unhas.ac.id/dokumen/keputusan-rektor-10949-2025-rubrik-penilaian-tugas-akhir/?lang=id",
+        "mapped_topics": [
+          "rubrik seminar hasil skripsi",
+          "rubrik ujian skripsi",
+          "kriteria sitasi dan referensi"
+        ],
+        "scope_note": "The reviewed undergraduate skripsi section provides seminar-result and thesis-exam criteria. A specific undergraduate skripsi proposal-seminar rubric was not identified in that section."
+      },
+      {
+        "id": "unhas-physics-program",
+        "title": "Sarjana Fisika — Study Program Specifications",
+        "issuing_authority": "Program Studi Sarjana Fisika, Universitas Hasanuddin",
+        "url": "https://prodi.unhas.ac.id/sarjana-fisika",
+        "mapped_topics": [
+          "formal program identity",
+          "faculty",
+          "degree title"
+        ]
+      },
+      {
+        "id": "unhas-physics-cpl",
+        "title": "Capaian Pembelajaran Lulusan — Sarjana Fisika",
+        "issuing_authority": "Program Studi Sarjana Fisika, Universitas Hasanuddin",
+        "url": "https://prodi.unhas.ac.id/sarjana-fisika/page/show/id/108",
+        "mapped_topics": [
+          "instrumentation knowledge",
+          "laboratory experiment",
+          "data interpretation",
+          "scientific writing"
+        ]
+      },
+      {
+        "id": "unhas-physics-facilities",
+        "title": "Fasilitas — Sarjana Fisika",
+        "issuing_authority": "Program Studi Sarjana Fisika, Universitas Hasanuddin",
+        "url": "https://prodi.unhas.ac.id/sarjana-fisika/page/show/id/118",
+        "mapped_topics": [
+          "laboratory facilities"
+        ]
+      }
+    ],
+    "mapped_rules": {
+      "final_skripsi_structure": {
+        "status": "mapped_from_university_wide_2023_guide",
+        "rules": [
+          "Substansi tinjauan pustaka untuk skripsi diintegrasikan dan dipadatkan ke dalam Bab Pendahuluan.",
+          "Pedoman menyatakan tidak ada bab Tinjauan Pustaka tersendiri pada skripsi, tesis, dan disertasi.",
+          "Bagian utama secara garis besar mencakup Pendahuluan, Metode, Hasil, Pembahasan, dan Kesimpulan."
+        ],
+        "scope_warning": "These statements concern the final skripsi structure. They must not be treated as proof of the official proposal chapter structure."
+      },
+      "final_document_format": {
+        "status": "mapped_from_university_wide_2023_guide",
+        "paper_size": "B5 (176 mm × 250 mm)",
+        "font_family": "Arial",
+        "body_font_size_pt": 10,
+        "title_font_size_pt": 11,
+        "title_weight": "bold",
+        "margins_cm": 2.25,
+        "line_spacing": 1.15,
+        "scope_warning": "Apply only where the university-wide final-project guide governs. Confirm whether the department uses a different proposal template before formatting a proposal."
+      },
+      "references": {
+        "status": "mapped_from_university_wide_2023_guide_and_2025_skripsi_rubric",
+        "guidance": [
+          "Utamakan sumber primer dan literatur relevan yang mutakhir; pedoman 2023 menyarankan literatur lima tahun terakhir.",
+          "Pedoman 2023 menyebut pengindeks seperti Scopus, Web of Science, Copernicus, DOAJ, dan Sinta sebagai contoh sumber jurnal.",
+          "Rubrik skripsi 2025 mensyaratkan paling sedikit 40% literatur bersumber dari jurnal bereputasi.",
+          "Pedoman mengizinkan sistem Harvard, Vancouver, atau sistem lain sesuai bidang ilmu dan jurnal target."
+        ],
+        "citation_style_locked": false
+      },
+      "skripsi_assessment": {
+        "status": "mapped_from_rector_decree_10949_2025",
+        "seminar_hasil": {
+          "manuscript_weight_percent": 60,
+          "presentation_weight_percent": 40
+        },
+        "minimum_reputable_journal_share_percent": 40,
+        "reviewed_criteria": [
+          "Pendahuluan sistematis; uraian masalah jelas; urgensi didukung referensi mutakhir; tujuan sesuai judul.",
+          "Rancangan dan metode sesuai masalah; pengumpulan dan analisis data jelas; rencana realistis.",
+          "Bahasa baku; sistematika sesuai pedoman; kesinambungan antarkalimat dan paragraf.",
+          "Keterkaitan hasil, tujuan, teori, penelitian terdahulu, analisis, dan keterbatasan.",
+          "Konsistensi gaya sitasi; referensi sesuai sitasi dalam konten."
+        ],
+        "proposal_seminar_rubric": "not_identified_in_the_reviewed_undergraduate_skripsi_section",
+        "scope_warning": "Do not apply final seminar-result or thesis-exam weights as an official proposal-readiness score. Obtain the Sarjana Fisika/ FMIPA proposal-stage rubric if one is used."
+      }
+    },
+    "unresolved_items": [
+      "Pedoman penyusunan proposal penelitian khusus Program Studi Sarjana Fisika/FMIPA.",
+      "Template proposal yang saat ini disetujui Departemen/Program Studi Sarjana Fisika.",
+      "Rubrik dan mekanisme seminar proposal skripsi di tingkat prodi/fakultas.",
+      "Gaya sitasi yang secara spesifik dipilih untuk proposal Sarjana Fisika.",
+      "Pedoman keselamatan kerja laboratorium dan kelistrikan yang berlaku serta prosedur izin akses fasilitas."
+    ]
+  }
 }

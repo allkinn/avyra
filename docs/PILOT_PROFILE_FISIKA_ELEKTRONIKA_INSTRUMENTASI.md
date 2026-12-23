@@ -4,12 +4,57 @@
 
 **Profile ID:** \`fisika-elektronika-instrumentasi\`  
 **Version:** \`0.1.0-draft\`  
-**Status:** Draft discipline baseline; pending institution mapping  
+**Status:** Draft campus-aligned profile; department-level proposal rules pending  
 **Selected pilot field:** Fisika Elektronika dan Instrumentasi
 
-This profile records the pilot field selected for AVYRA. It is **not yet an official curriculum, study-program identity, accreditation standard, or institutional proposal rubric**. The formal institution, faculty, department/program name, degree level, proposal structure, assessment criteria, and citation style have not been provided. Do not infer them from the field label.
+This profile records the discipline area selected for AVYRA and its partial mapping to Universitas Hasanuddin. It is **not an institution-approved curriculum, accreditation standard, or official proposal rubric**. The official program identity is **Program Studi Sarjana Fisika, Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA), Universitas Hasanuddin**. “Fisika Elektronika dan Instrumentasi” is the selected pilot discipline area, not the formal program name. Department-level proposal rules, template, proposal-stage rubric, citation selection, and laboratory safety instructions remain to be verified.
 
 Machine-readable starting configuration: [\`profiles/fisika-elektronika-instrumentasi.v1.json\`](../profiles/fisika-elektronika-instrumentasi.v1.json).
+
+
+## Institutional mapping — Universitas Hasanuddin
+
+### Confirmed program context
+
+| Field | Officially listed context |
+|---|---|
+| University | Universitas Hasanuddin |
+| Faculty | Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA) |
+| Department | Departemen Fisika |
+| Formal program | Program Studi Sarjana Fisika |
+| Degree title | S.Si. |
+| AVYRA pilot discipline | Fisika Elektronika dan Instrumentasi (discipline area; not the formal program name) |
+
+The official Sarjana Fisika website lists the Laboratorium Elektronika dan Instrumentasi, along with laboratories for Material dan Energi, Teori dan Komputasi, and Optik Spektroskopi dan Medik. A listed facility is not proof that an individual student can access it; AVYRA must ask about permission, equipment availability, schedules, and supervision.
+
+The program's published learning outcomes include knowledge of mathematics, computation, and physics instrumentation; operating physical instrumentation in a laboratory; conducting experiments; interpreting results; making data-informed decisions; and writing a thesis or final-project report. This supports instrumentation-aware discovery and methodology checks, but does not prescribe a single research method.
+
+### Official university documents mapped
+
+1. **SK Rektor 10438/UN4.1/KEP/2023, 28 October 2023 — Pedoman Tugas Akhir Mahasiswa di Lingkup Universitas Hasanuddin.** This university-wide guide governs final-project writing. For the final skripsi, literature-review substance is integrated into the Introduction; the guide states there is no separate Tinjauan Pustaka chapter. The main body broadly covers Introduction, Method, Results, Discussion, and Conclusion. It also describes B5 paper, Arial, 10 pt body text, 11 pt bold titles, 2.25 cm margins, and 1.15 line spacing. These are final-project formatting rules; do not automatically apply them to a proposal before checking the approved proposal template.  
+   Source: [official Unhas document page](https://www.unhas.ac.id/dokumen/keputusan-rektor-10438-2023-pedoman-tugas-akhir-mahasiswa/?lang=id)
+
+2. **SK Rektor 10949/UN4.1/KEP/2025, 30 July 2025 — Rubrik dan Mekanisme Penilaian Bentuk Tugas Akhir Mahasiswa.** The undergraduate skripsi section includes criteria for a systematic introduction, clear problem, urgency supported by current references, objective/title alignment, appropriate research design and methods, clear data collection and analysis, realistic plans, standard language, consistent citations, and references that match in-text citations. It sets a minimum of 40% of the literature from reputable journals. Its seminar-hasil skripsi assessment allocates 60% to the manuscript and 40% to the presentation. The section reviewed covers seminar results and the skripsi examination; do not reuse those weights as an official proposal-readiness score. A specific Sarjana skripsi proposal-seminar rubric was not identified in that central document section.  
+   Source: [official Unhas document page](https://www.unhas.ac.id/dokumen/keputusan-rektor-10949-2025-rubrik-penilaian-tugas-akhir/?lang=id)
+
+3. **Program profile and learning outcomes.** The Sarjana Fisika program website lists the faculty and degree identity. Its published learning outcomes include instrumentation, laboratory experiments, interpretation, data-informed decisions, and scientific writing.  
+   Sources: [Sarjana Fisika](https://prodi.unhas.ac.id/sarjana-fisika) · [Capaian Pembelajaran Lulusan](https://prodi.unhas.ac.id/sarjana-fisika/page/show/id/108) · [Fasilitas](https://prodi.unhas.ac.id/sarjana-fisika/page/show/id/118)
+
+### Rules AVYRA must apply carefully
+
+- **Proposal structure remains unconfirmed.** Do not assume Bab I–III is the official Sarjana Fisika proposal format. Obtain the current program/faculty guide and template.
+- **Final skripsi structure is not the same as proposal structure.** The 2023 guide's integration of literature into the Introduction applies to the final skripsi guidance; do not generalize it into a proposal rule without the proposal template.
+- **Citation style is not locked.** The university-wide guide allows Harvard, Vancouver, or another style appropriate to the discipline and target journal. AVYRA must not enforce one before program-level confirmation.
+- **Literature quality matters.** Prefer primary and recent sources. The 2025 skripsi rubric sets at least 40% of literature from reputable journals; keep this as a sourced skripsi assessment criterion, not a fabricated proposal-stage scoring weight.
+- **Laboratory availability is a question, not an assumption.** Ask students which facilities, equipment, and reference instruments they can actually access. Apply electrical/laboratory safety checks to the selected research design.
+
+### Still required from Sarjana Fisika/FMIPA
+
+- Current proposal-writing guide and approved proposal template.
+- Proposal-stage/seminar-proposal rubric at department or faculty level.
+- Explicit citation-style instruction for the proposal.
+- Laboratory access procedure and applicable electrical/laboratory safety SOPs.
+
 
 ## 1. Scope of the discipline profile
 
@@ -126,15 +171,12 @@ A criterion can be marked **not applicable** only with a recorded reason tied to
 
 ## 7. Required documents to activate the profile
 
-Before this draft becomes the active campus-specific profile, obtain:
+Before this draft becomes an active proposal-writing profile for Sarjana Fisika, obtain:
 
-- Institution and faculty identity.
-- Formal study-program/concentration name and degree level.
-- Current proposal guide and chapter structure.
-- Official assessment rubric.
-- Approved proposal template.
-- Citation and bibliography rules.
-- Laboratory access and safety guidance.
+- Current Sarjana Fisika/FMIPA proposal guide and approved proposal template.
+- Department/faculty proposal-stage or seminar-proposal rubric.
+- Program-level citation and bibliography instruction.
+- Laboratory access procedure and applicable electrical/laboratory safety guidance.
 - Any methodology guidance or anonymized examples that may be used lawfully.
 
 Record each document's title, issuing unit, version/effective date, source, and content hash. When a rule changes, create a new profile version; do not silently rewrite the one used by an existing project.

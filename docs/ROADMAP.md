@@ -2,37 +2,39 @@
 
 ## 1. Delivery strategy
 
-Ship one complete student journey for the pilot field **Fisika Elektronika dan Instrumentasi** before expanding to other disciplines. Treat the field profile as a draft until the chosen institution's official rules are collected and mapped.
+Ship one complete student journey for the discipline pilot **Fisika Elektronika dan Instrumentasi** in the campus context of **Program Studi Sarjana Fisika, FMIPA, Universitas Hasanuddin**. The institution and formal program identity are mapped from official pages, but proposal-specific rules remain a draft until the current prodi/faculty guide, template, and rubric are verified.
 
 The target is a working vertical slice: a student who begins without a research title can reach an editable Chapters I–III proposal draft with traceable references, an academic review report, and a revision checklist.
 
 Build in small increments on the current Streamlit + SQLite application. Preserve the literature search MVP and reuse it as a research service.
 
-## 2. Phase 0 — Fisika Elektronika dan Instrumentasi pilot profile
+## 2. Phase 0 — Fisika Elektronika dan Instrumentasi (Sarjana Fisika, Unhas)
 
 ### Work
 
 - Set the pilot field to Fisika Elektronika dan Instrumentasi.
-- Confirm the institution, faculty, formal department/program name, and degree level; do not infer them from the field label.
-- Collect the current proposal guide, assessment rubric, approved template, citation rules, laboratory safety rules, and methodology guidance.
+- Map the confirmed institution and formal program: Universitas Hasanuddin, FMIPA, Program Studi Sarjana Fisika; keep the pilot discipline label separate from the program name.
+- Use the university-wide 2023 final-project guide and 2025 assessment rubric as sourced institutional context, while recording their scope limits.
+- Collect the current Sarjana Fisika proposal guide, approved template, proposal-stage rubric, citation instruction, and laboratory/electrical safety procedures.
 - Identify which documents are official and record version/effective dates.
-- Confirm the exact proposal chapter structure.
+- Confirm the exact proposal chapter structure only from the current approved proposal guide/template.
 - Prepare a small set of anonymized examples and review cases that may be lawfully used for testing.
 - Define the general academic baseline and program-specific criteria.
 
 ### Deliverables
 
-- One versioned draft discipline profile for Fisika Elektronika dan Instrumentasi.
-- Institution-specific profile metadata and official source registry.
-- Required section map and formatting rules after campus documents are supplied.
+- One versioned draft discipline profile for Fisika Elektronika dan Instrumentasi under Sarjana Fisika, FMIPA, Unhas.
+- A sourced Unhas academic-context registry with document identifiers, dates, URLs, and scope warnings.
+- Required proposal section map and proposal formatting rules after the current program/faculty template is supplied.
 - General academic rubric plus a draft discipline rubric, clearly distinguished from official assessment rules.
 - Source documents and their provenance.
 
 ### Acceptance criteria
 
 - The pilot field is explicitly named Fisika Elektronika dan Instrumentasi.
-- The institution and formal program identity are confirmed rather than guessed.
-- The official documents are identifiable, current, and versioned.
+- The institution and formal program identity are recorded separately from the pilot discipline label.
+- University-wide final-project guidance and assessment criteria are sourced and their scope limits are documented.
+- Missing department/faculty proposal rules are explicit; AVYRA does not invent them.
 - Draft discipline criteria are mapped to the official rubric or explicitly retained as provisional.
 - Each required section maps to a guide or institutional rule.
 - Ambiguities and conflicts are documented instead of guessed.

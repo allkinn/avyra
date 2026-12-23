@@ -17,9 +17,9 @@
 
 A student should not need to arrive with a finished research title. AVYRA starts with the student's interests, academic program, available resources, and constraints. It guides the student through topic exploration, problem formulation, research design, proposal drafting, and evidence-grounded review.
 
-The MVP is intentionally limited to one pilot field: **Fisika Elektronika dan Instrumentasi**. This is a discipline-level pilot profile, not a claim about the official curriculum or proposal rules of a particular university. The profile starts as a configurable draft and must be reconciled with the student's institution, faculty, department, official proposal guide, rubric, and template.
+The MVP is intentionally limited to one discipline pilot: **Fisika Elektronika dan Instrumentasi**. Its campus context is **Program Studi Sarjana Fisika, Fakultas Matematika dan Ilmu Pengetahuan Alam (FMIPA), Universitas Hasanuddin**. The selected discipline is not the formal program name. The official program site lists a Laboratorium Elektronika dan Instrumentasi and learning outcomes related to instrumentation, laboratory experiments, data interpretation, and scientific writing. The profile is partially mapped to Unhas-wide final-project guidance and the 2025 assessment rubric; the approved Sarjana Fisika proposal guide, template, proposal-stage rubric, and lab safety procedures remain to be confirmed.
 
-The MVP outcome is a **draft proposal covering Chapters I–III (or the institution's equivalent structure), accompanied by a review report and a traceable revision list**. The document is a working draft for student and supervisor discussion, not a guarantee of academic approval.
+The MVP outcome is a **draft proposal following the confirmed Sarjana Fisika proposal structure**, accompanied by a review report and a traceable revision list. Until the current department/faculty template is obtained, AVYRA must not claim that a generic Chapters I–III outline is the official Unhas format. The document is a working draft for student and supervisor discussion, not a guarantee of academic approval.
 
 ## What exists today
 
@@ -155,4 +155,4 @@ CI runs compilation, tests, and lint on Python 3.11 for pushes and pull requests
 
 ## Roadmap
 
-The detailed staged roadmap and definition of done are in [docs/ROADMAP.md](docs/ROADMAP.md). The pilot field is now set to Fisika Elektronika dan Instrumentasi. The next academic setup task is collecting the chosen institution's official proposal guide, assessment rubric, approved template, and citation rules.
+The detailed staged roadmap and definition of done are in [docs/ROADMAP.md](docs/ROADMAP.md). The pilot campus context is now mapped to Sarjana Fisika, FMIPA, Universitas Hasanuddin. Next, obtain the current prodi/faculty proposal guide and template, proposal-stage rubric, citation instruction, and laboratory safety procedures.
