@@ -1,39 +1,47 @@
-# Development guide
+# Development Guide
 
-## Environment
+## Primary local application
 
-Use Python 3.11 or later and create an isolated virtual environment.
+The new primary development stack is React + TypeScript + Vite for the frontend and FastAPI for the backend. Follow [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
+
+From the repository root:
 
 ~~~bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+./dev.sh
 ~~~
 
-## Run the app
+The frontend runs at http://127.0.0.1:5173, the API at http://127.0.0.1:8000, and API documentation at http://127.0.0.1:8000/docs.
+
+## Manual checks
 
 ~~~bash
-streamlit run app.py
-~~~
-
-Or run ./start.sh for the default local setup.
-
-## Checks
-
-~~~bash
-python -m compileall -q app.py litreview tests
+python -m compileall -q backend litreview tests
 pytest -q
 ruff check .
+cd frontend
+npm run build
 ~~~
 
 ## Code organization
 
-- Keep UI presentation in app.py unless it becomes large enough to justify a dedicated UI package.
-- Keep provider-specific API parsing in litreview/sources.py until providers need independent lifecycle/authentication logic.
-- Keep scoring calculations deterministic and testable outside Streamlit.
-- Avoid sending user documents to cloud services without an explicit UI action.
-- Do not log raw request URLs or request headers because they may contain API credentials.
-- Add regression tests for import/export bugs and database migrations.
+- Keep UI rendering and state in frontend/.
+- Keep HTTP routing and request/response schemas in backend/app/api and backend/app/schemas.
+- Keep domain/application behavior outside FastAPI route functions.
+- Keep persistence in repositories/database modules; do not put SQL in React.
+- Keep scholarly provider parsing in litreview/sources.py until it is moved behind backend service adapters.
+- Keep scoring calculations deterministic and testable outside the UI.
+- Do not send user documents to cloud services without an explicit user action and disclosure.
+- Never log raw request URLs or request headers that may contain API credentials.
+- Add regression tests for API endpoints, database migrations, document import, and export bugs.
+
+## API conventions
+
+- All application endpoints are versioned under /api/v1.
+- Validate request and response payloads with Pydantic.
+- Use explicit HTTP status codes and stable error messages.
+- Keep the development server bound to loopback by default.
+- Never expose provider credentials through VITE_* variables.
+- Domain transitions will be controlled by application/workflow commands, not arbitrary project PATCH fields.
 
 ## Adding a scholarly provider
 
@@ -46,4 +54,8 @@ ruff check .
 
 ## Database compatibility
 
-The database filename remains data/litreview.db for continuity with the initial MVP. Schema changes should use idempotent migrations in init_db(). Never reset or delete a user's database during normal startup.
+The legacy literature database remains data/litreview.db. The new application database is data/avyra.db. They are intentionally separate during the first migration.
+
+Use Alembic migrations for the new project database. Never reset a user's database during normal startup. Any future consolidation of literature and project data must have a backup and a tested migration path.
+
+The previous Streamlit interface remains available through streamlit run app.py during the transition. Do not remove it until its use cases have API-backed replacements and regression coverage.

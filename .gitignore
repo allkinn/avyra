@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+!frontend/.env.example
+frontend/.env
 .streamlit/secrets.toml
 *.pem
 *.key
@@ -15,6 +17,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Node and frontend build output
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
 
 # Local databases and SQLite sidecars
 *.db

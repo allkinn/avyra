@@ -2,6 +2,16 @@
 
 All notable changes to AVYRA are documented here.
 
+## Unreleased — Local web application foundation
+
+- Added a FastAPI REST backend with health, academic-profile, and research-project endpoints.
+- Added a SQLAlchemy project model and Alembic migration for the new application database.
+- Kept the legacy literature database separate to avoid destructive migration.
+- Added a React, TypeScript, and Vite frontend connected to the local API.
+- Added local development scripts for Linux/macOS and Windows PowerShell.
+- Added API and local-development documentation.
+- Extended CI to validate the backend, migrations, tests, lint, and frontend production build.
+
 ## 0.1.0 — Initial public foundation
 
 - Rebranded the literature review MVP as AVYRA.
