@@ -24,6 +24,7 @@ dev = ["pytest>=8.0,<10", "ruff>=0.9,<1", "coverage>=7.0,<8"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]
