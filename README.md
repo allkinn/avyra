@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/avyra-wordmark.svg" alt="AVYRA — Autonomous Research Intelligence" width="520" />
-  <h3>Discover deeply. Decide with evidence.</h3>
-  <p>Autonomous research intelligence for scholarly discovery, paper screening, and evidence-grounded literature analysis.</p>
+  <h3>From confusion to a defensible research proposal.</h3>
+  <p>Your AI Research Supervisor — a guided research journey for university students.</p>
 </div>
 
 <p align="center">
@@ -11,62 +11,81 @@
   <img src="https://img.shields.io/badge/storage-SQLite-003B57?style=flat&logo=sqlite&logoColor=white" alt="SQLite" />
 </p>
 
-> **AVYRA is an early-stage research tool, not an automated authority on scientific quality.** Its scores help prioritize human screening. Always verify source records, article status, methods, and claims before citing a paper.
+> **Product direction:** AVYRA is evolving from a literature-discovery tool into an AI Research Supervisor that guides a student from an unclear interest to a reviewed proposal draft. The supervisor workflow described below is the product blueprint; it is not yet fully implemented.
 
-## What AVYRA does
+## Product vision
 
-AVYRA turns a research proposal into a structured literature-discovery workflow:
+A student should not need to arrive with a finished research title. AVYRA starts with the student's interests, academic program, available resources, and constraints. It guides the student through topic exploration, problem formulation, research design, proposal drafting, and evidence-grounded review.
 
-1. Understand the research brief — extract a topic profile from PDF, DOCX, or TXT.
-2. Build discovery queries — use configurable research clusters and search strings.
-3. Search scholarly indexes — retrieve publication records from OpenAlex, Crossref, and Semantic Scholar.
-4. Consolidate and screen — normalize DOI values, deduplicate records, apply a publication-date window, and retain source provenance.
-5. Prioritize reading — calculate an explainable relevance score from metadata and available abstracts.
-6. Inspect full text — import a lawfully obtained paper PDF and optionally analyze it with an OpenAI-compatible LLM endpoint.
-7. Ground evidence — verify model-proposed quotations against extracted PDF page text before using them in the evidence score.
-8. Export research records — generate XLSX, CSV, and BibTeX files.
+The MVP is intentionally limited to **one pilot study program**. The program has not yet been selected, so the application must use a configurable academic profile rather than hard-code a discipline.
 
-## Current capabilities
+The MVP outcome is a **draft proposal covering Chapters I–III (or the institution's equivalent structure), accompanied by a review report and a traceable revision list**. The document is a working draft for student and supervisor discussion, not a guarantee of academic approval.
+
+## What exists today
+
+The current repository is a local-first Streamlit literature-research MVP. Its implemented capabilities are:
 
 | Capability | Current implementation |
 |---|---|
 | Research brief import | PDF, DOCX, TXT |
 | Topic profiling | Local heuristic extraction; optional LLM-assisted extraction |
-| Research clusters | Five editable initial clusters |
 | Scholarly discovery | OpenAlex, Crossref, Semantic Scholar |
-| Publication window | User-selectable start and end dates |
 | Record consolidation | DOI normalization and exact normalized-title fallback |
-| Relevance ranking | Weighted score with matched-term explanations |
-| Reading shortlists | Top 20, Top 10, Top 5 |
-| Full-text import | User-supplied PDF with a text layer |
+| Relevance ranking | Explainable metadata/abstract-based heuristic |
+| Paper library | SQLite persistence and search history |
+| Full-text import | User-supplied PDF with an extractable text layer |
 | AI paper analysis | Optional OpenAI-compatible Chat Completions endpoint |
-| Evidence verification | Quote/page matching against extracted PDF text |
-| Evidence score | Only calculated when at least three dimensions have verified evidence |
+| Evidence verification | Model-proposed quotations matched against extracted PDF page text |
 | Exports | XLSX, CSV, BibTeX |
-| Persistence | Local SQLite database and local PDF storage |
 
-## Architecture
+The existing literature-discovery and paper-analysis modules are intended to become tools used by the future research workflow. They are not, by themselves, an autonomous supervisor.
 
-~~~mermaid
-flowchart TD
-    A[Research proposal PDF / DOCX / TXT] --> B[Research Topic Analyzer]
-    B --> C[Research profile and query clusters]
-    C --> D1[OpenAlex]
-    C --> D2[Crossref]
-    C --> D3[Semantic Scholar]
-    D1 --> E[Normalize and deduplicate]
-    D2 --> E
-    D3 --> E
-    E --> F[Date screening and relevance ranking]
-    F --> G[(SQLite library and search history)]
-    G --> H[Top 20 / Top 10 / Top 5]
-    G --> I[Imported paper PDF]
-    I --> J[Optional LLM paper analysis]
-    J --> K[Page-quote verification]
-    K --> L[Evidence summary and exports]
-~~~
+## Target student journey
 
-## Quick start
+1. **Discovery:** converse with a student who may have no research idea yet; learn interests, context, skills, access, and constraints.
+2. **Topic exploration:** propose several research directions and explain the problem each direction could address.
+3. **Topic validation:** compare relevance, feasibility, available evidence, data access, and supportable novelty claims.
+4. **Problem formulation:** build the background argument, research gap, scope, research questions, objectives, and expected contribution.
+5. **Research design:** align the research approach, data, population or dataset, instruments, procedure, analysis, validation, and ethics.
+6. **Proposal builder:** draft the required proposal sections using the selected program's guide and verified sources.
+7. **AI supervisor review:** critique the proposal using general academic criteria plus the selected program's rubric.
+8. **Revision and readiness:** track findings, student decisions, and revisions; produce a new draft and a transparent readiness report.
+
+A student must confirm consequential decisions, especially the selected topic, research questions, and methodology. AVYRA should explain recommendations rather than silently decide for the student.
+
+## Target review model
+
+The review uses three explicit layers:
+
+- **General academic baseline:** logical coherence, evidence quality, problem–objective–method alignment, feasibility, ethics, clarity, and citation integrity.
+- **Program-specific profile:** the department's official proposal guide, assessment rubric, required structure, discipline-specific expectations, and citation style.
+- **Student-provided supervisor preferences:** optional feedback, examples, or preferences shared by the student. These are contextual guidance, not proof of an individual lecturer's identity or a substitute for official policy.
+
+Official institutional documents take precedence over generic defaults. Conflicts and missing requirements must be surfaced to the student.
+
+## Architecture and implementation documents
+
+- [Product vision and MVP scope](docs/PRODUCT_VISION.md)
+- [System and target technical architecture](docs/RESEARCH_SUPERVISOR_ARCHITECTURE.md)
+- [Agent workflow and quality gates](docs/AGENT_WORKFLOW.md)
+- [Proposed database model](docs/DATA_MODEL.md)
+- [Implementation roadmap and acceptance criteria](docs/ROADMAP.md)
+- [Current architecture and migration approach](docs/ARCHITECTURE.md)
+
+## Technology direction
+
+The MVP should remain a **modular monolith**:
+
+- Python 3.11+ and the existing Streamlit application for the student workspace.
+- SQLite with additive, versioned migrations for local-first project persistence.
+- A deterministic workflow orchestrator that invokes bounded specialist-agent steps.
+- The existing OpenAI-compatible LLM adapter, extended with validated structured outputs and prompt versioning.
+- Existing scholarly providers and paper-analysis tools, reused through explicit service interfaces.
+- Existing document tooling, extended to generate editable DOCX proposal drafts.
+
+This avoids introducing distributed services, a vector database, or a complex agent framework before the core student journey has been validated.
+
+## Quick start: current literature MVP
 
 ### Requirements
 
@@ -74,7 +93,7 @@ flowchart TD
 - Internet access for scholarly metadata APIs.
 - An LLM API key is optional. Discovery and relevance ranking work without it.
 
-### Arch Linux / Linux
+### Linux
 
 ~~~bash
 git clone https://github.com/allkinn/avyra.git
@@ -107,89 +126,21 @@ OPENALEX_API_KEY=
 SEMANTIC_SCHOLAR_API_KEY=
 ~~~
 
-| Variable | Purpose | Required? |
-|---|---|---|
-| LLM_API_KEY | Authenticates with an OpenAI-compatible LLM provider | No |
-| LLM_BASE_URL | Provider API base URL | No; defaults to OpenAI |
-| LLM_MODEL | Model identifier supported by the provider | No |
-| CONTACT_EMAIL | Contact identifier for scholarly API requests | No |
-| OPENALEX_API_KEY | OpenAlex API key | No |
-| SEMANTIC_SCHOLAR_API_KEY | Semantic Scholar API key | No |
+The LLM endpoint must support Chat Completions. Provider pricing and data-retention terms should be reviewed before enabling cloud analysis. A ChatGPT subscription and API usage are separate products.
 
-The LLM endpoint must support Chat Completions. AVYRA requests JSON output and retries without the response_format parameter when a compatible provider rejects it. ChatGPT subscriptions and API usage are separate products; check provider API pricing before enabling AI features.
+## Privacy and academic integrity
 
-## How to use AVYRA
+- Local source files, databases, PDFs, and exports must remain outside Git.
+- Cloud LLM processing must be explicit and disclosed at the point of use.
+- Student-provided supervisor feedback is optional and should be treated as private project context.
+- Every generated scholarly claim must be traceable to a source or marked as an unsupported placeholder.
+- AVYRA must not fabricate references, DOI values, page quotations, methods, datasets, or research results.
+- Students remain responsible for understanding, verifying, and defending their work.
+- AVYRA supports preparation for supervisor discussion; it does not impersonate a real lecturer or guarantee proposal approval.
 
-1. Open Research Profile and upload a research proposal.
-2. Review and correct the extracted topic, objective, object, methods, variables, keywords, and clusters.
-3. Open Discovery, select a publication window and providers, and review the generated queries.
-4. Run the search. A failed provider does not invalidate records returned by successful providers.
-5. Inspect ranked records in Library and review the matched-term explanations.
-6. Obtain PDFs through legitimate Open Access or institutional access. Import them under Evidence Review.
-7. Enable an LLM provider only when ready to send a proposal excerpt or selected paper text for analysis.
-8. Export records as XLSX, CSV, or BibTeX.
+Read [docs/SECURITY.md](docs/SECURITY.md) before enabling cloud LLM analysis or publishing a fork.
 
-## Scoring methodology
-
-AVYRA intentionally separates relevance from evidence quality.
-
-### Relevance score
-
-| Component | Weight |
-|---|---:|
-| Topic match | 30% |
-| Method match | 25% |
-| Object/system match | 20% |
-| Variable/metric match | 15% |
-| Publication recency | 10% |
-
-The score is computed from available title, abstract, venue, year, and research-profile terms. It is a lexical screening heuristic, not a calibrated probability or peer-review assessment.
-
-### Evidence quality score
-
-| Dimension | Weight |
-|---|---:|
-| Experimental design | 25% |
-| Experimental validation | 25% |
-| Method clarity | 20% |
-| Reproducibility | 15% |
-| Publication traceability | 15% |
-
-The LLM proposes ratings and supporting page quotations. AVYRA verifies each quotation against extracted PDF text. The score is withheld unless at least three dimensions have a verified quotation. Quote presence does not prove that the quotation logically justifies the score, and model ratings are not calibrated against expert reviewers.
-
-See docs/SCORING_METHODOLOGY.md for the full method and limitations.
-
-## Data sources and access boundaries
-
-- OpenAlex provides scholarly work metadata and abstracts where indexed.
-- Crossref provides DOI registration metadata and bibliographic records.
-- Semantic Scholar provides paper metadata, abstracts, citation counts, and Open Access PDF links where available.
-- ScienceDirect is not directly integrated as an API search provider. Download articles using legitimate institutional access and import PDFs into AVYRA.
-
-API metadata search does not grant subscription full-text access. AVYRA does not bypass publisher paywalls or institutional access controls. See docs/DATA_SOURCES.md.
-
-## Privacy and security
-
-- .env, databases, PDFs, exports, and local secrets are excluded from Git by default.
-- The proposal is processed locally unless the user explicitly enables LLM-assisted profiling.
-- An imported paper is sent to the configured LLM endpoint only when full-text AI analysis is explicitly run.
-- Provider error messages are sanitized to avoid logging request URLs that may contain API keys.
-- Do not commit research documents, copyrighted article PDFs, API keys, or private exports.
-
-Read docs/SECURITY.md before enabling cloud LLM analysis or publishing a fork.
-
-## Known limitations
-
-- Heuristic proposal extraction is lightweight; inspect and correct the profile before searching.
-- Query generation is cluster-based and requires user review. It is not a fully autonomous multi-agent planner.
-- Provider coverage, metadata quality, date precision, and rate limits vary.
-- Exact-title deduplication can miss near-duplicates or merge unusual title variants.
-- Full-text analysis requires a PDF with an extractable text layer. OCR is not included.
-- Citation-network expansion, systematic-review protocol management, and research-gap automation are not yet implemented.
-- Retraction indicators depend on provider metadata and should be verified against publisher records.
-- SQLite is intended for a single-user desktop workflow, not concurrent multi-user deployment.
-
-## Development
+## Development checks
 
 ~~~bash
 pip install -r requirements.txt -r requirements-dev.txt
@@ -198,22 +149,8 @@ pytest -q
 ruff check .
 ~~~
 
-CI runs compilation, tests, and lint on Python 3.11 for pushes and pull requests to main. See docs/DEVELOPMENT.md and CONTRIBUTING.md.
+CI runs compilation, tests, and lint on Python 3.11 for pushes and pull requests to main.
 
 ## Roadmap
 
-- [x] Multi-provider metadata discovery
-- [x] DOI/title deduplication and per-run relevance ranking
-- [x] Evidence quote verification for imported PDFs
-- [x] XLSX / CSV / BibTeX exports
-- [x] Initial AVYRA brand system and repository foundation
-- [ ] Query expansion and documented search strategies
-- [ ] Backward and forward citation discovery
-- [ ] Better study-design and bias assessment with evidence traceability
-- [ ] Research synthesis matrix and gap exploration
-- [ ] OCR for scanned PDFs
-- [ ] Search recall and ranking evaluation benchmark
-
-## License
-
-No open-source license has been selected yet. Until a license is added, reuse and redistribution are not granted by default.
+The detailed staged roadmap and definition of done are in [docs/ROADMAP.md](docs/ROADMAP.md). The immediate next step is selecting the pilot study program and collecting its official proposal guide, assessment rubric, and approved template.

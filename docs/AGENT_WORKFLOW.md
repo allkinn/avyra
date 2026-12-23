@@ -1,0 +1,289 @@
+# Agent Workflow and Academic Quality Gates
+
+## 1. Workflow overview
+
+~~~mermaid
+flowchart TD
+    A[Student onboarding] --> B[Discovery conversation]
+    B --> C[Research direction shortlist]
+    C --> D[Topic validation]
+    D --> E{Student confirms topic?}
+    E -- No --> B
+    E -- Yes --> F[Problem formulation]
+    F --> G{Questions and objectives accepted?}
+    G -- No --> F
+    G -- Yes --> H[Research design]
+    H --> I{Methodology accepted and aligned?}
+    I -- No --> H
+    I -- Yes --> J[Proposal draft Chapters I-III]
+    J --> K[Citation and alignment checks]
+    K --> L[Academic review]
+    L --> M[Revision tasks]
+    M --> N{Blocking findings resolved?}
+    N -- No --> M
+    N -- Yes --> O[Reviewed proposal package]
+~~~
+
+The flow is guided, not a one-pass generation chain. Students may revise earlier decisions, and any dependent later section must be revalidated.
+
+## 2. Stage 0 — Student onboarding
+
+### Purpose
+
+Understand the student's current position without assuming they already have a title.
+
+### Inputs
+
+- Institution, faculty, study program, and degree level.
+- Current state: no idea, area of interest, title already chosen, or existing draft.
+- Interest areas, relevant courses, skills, experience, and preferred problem types.
+- Access to people, organizations, equipment, software, datasets, and field locations.
+- Time, budget, location, ethics, privacy, and safety constraints.
+- Current academic stage and relevant institutional deadlines, if provided.
+
+### Agent
+
+Discovery Agent.
+
+### Output
+
+- Student interest and capability profile.
+- Resource and constraint summary.
+- Unknown information list.
+- One next useful question or a small set of research directions.
+
+### Gate
+
+Student confirms the profile is accurate enough to explore topics. The agent must not invent the student's skills, access, or experience.
+
+## 3. Stage 1 — Topic exploration
+
+### Purpose
+
+Move from interests and real-world observations to a manageable set of research directions.
+
+### Agent
+
+Research Agent, coordinated by the workflow orchestrator.
+
+### Process
+
+1. Convert the student's interests into possible problem areas.
+2. Ask what phenomenon, stakeholder, system, or practical issue the student can actually observe.
+3. Search relevant scholarly records using the existing providers.
+4. Group evidence by theme, method, object, and publication period.
+5. Present approximately three to five topic directions, unless the available evidence supports fewer.
+6. For each direction, explain its problem context, likely research question, required data, likely method families, limitations, and evidence coverage.
+
+### Gate
+
+Student selects a direction to validate or asks to explore a different direction. Suggestions remain hypotheses until supported and scoped.
+
+## 4. Stage 2 — Topic validation
+
+### Purpose
+
+Test whether a proposed topic is relevant, researchable, feasible, and defensible.
+
+### Agent
+
+Topic Validator, supported by Research Agent.
+
+### Assessment dimensions
+
+- Program relevance.
+- Problem significance.
+- Scope and clarity.
+- Relevant literature coverage.
+- Evidence of what prior studies have and have not addressed.
+- Data, participant, equipment, and access feasibility.
+- Methodological fit.
+- Time, budget, ethics, privacy, and safety.
+- Potential contribution, with limitations stated.
+
+### Required output
+
+A comparison of candidate topics, assumptions, feasibility risks, literature evidence, unresolved questions, and a qualified novelty/gap statement.
+
+### Gate
+
+The student confirms one topic and its scope. Novelty must not be asserted solely because a keyword search returned few records.
+
+## 5. Stage 3 — Problem formulation
+
+### Purpose
+
+Turn the accepted topic into a coherent problem statement.
+
+### Agent
+
+Proposal Architect or Topic Validator.
+
+### Required artifacts
+
+- Phenomenon and context.
+- Evidence-backed background claims.
+- Practical or theoretical problem.
+- Summary of relevant prior research.
+- Research gap or unresolved problem, stated with appropriate caution.
+- Scope, limitations, and definitions.
+- Research questions.
+- Research objectives.
+- Expected contribution or benefit.
+
+### Alignment check
+
+Every research question must map to at least one objective. Each objective must be answerable by the proposed method and available data. The scope must not promise outcomes that the design cannot evaluate.
+
+### Gate
+
+Student confirms the problem formulation before methodology design.
+
+## 6. Stage 4 — Research design
+
+### Purpose
+
+Select a defensible method that can answer the accepted research questions.
+
+### Agent
+
+Methodology Agent.
+
+### Required design fields
+
+- Research approach and design type.
+- Object, population, participants, sample, or dataset.
+- Inclusion/exclusion criteria where relevant.
+- Data sources and collection procedure.
+- Variables, constructs, or qualitative concepts.
+- Instruments, tools, sensors, or measurement procedures.
+- Analysis methods and evaluation metrics.
+- Baselines or comparison conditions when appropriate.
+- Validity, reliability, verification, or triangulation strategy.
+- Ethical, privacy, safety, and permission requirements.
+- Limitations and contingencies.
+
+### Alignment matrix
+
+The agent must produce a table connecting each research question to the objective, required data, collection procedure, analysis technique, and expected evidence.
+
+### Gate
+
+Student confirms the design. If the design cannot answer a question, the system must recommend changing the question or the method, not merely polish the wording.
+
+## 7. Stage 5 — Proposal drafting
+
+### Agent
+
+Proposal Writer.
+
+### Inputs
+
+Only accepted project decisions, the active academic-profile snapshot, verified source records, and the program's required section structure.
+
+### Drafting policy
+
+- Generate section blocks, not an untraceable whole-document string.
+- Link factual claims to internal source IDs.
+- Never fabricate results, field observations, sample sizes, datasets, approval letters, or references.
+- Retain placeholders for missing student-specific facts.
+- Use the selected citation style and official template.
+- Preserve a structured editable draft independently from DOCX rendering.
+
+### Output
+
+A proposal draft containing Chapters I–III or the configured equivalent, plus a source list and open-information checklist.
+
+## 8. Stage 6 — Citation, structure, and alignment audit
+
+### Agents
+
+Citation Auditor and deterministic validators.
+
+### Checks
+
+- Every in-text citation maps to a source record.
+- Every bibliography record is cited or explicitly marked unused.
+- DOI, URL, title, authors, and year are internally consistent where provider metadata is available.
+- Quotes are not presented without verified page provenance.
+- Required proposal sections are present.
+- Terms, variables, sample descriptions, and methods remain consistent across chapters.
+- Questions, objectives, data, methods, and analysis are aligned.
+- Placeholders and unsupported claims remain visible.
+
+The audit must separate metadata verification from the logical adequacy of a cited source.
+
+## 9. Stage 7 — Academic review
+
+### Agent
+
+Academic Reviewer.
+
+### Review layers
+
+1. General academic baseline.
+2. Active program rubric and official proposal guidance.
+3. Optional student-provided supervisor comments or preferences.
+
+### Finding severity
+
+| Severity | Meaning | Typical handling |
+|---|---|---|
+| Critical | Breaks validity, research feasibility, ethical acceptability, or core question-method alignment | Blocks readiness until resolved or explicitly reviewed by a human |
+| Major | Substantial weakness likely to undermine proposal quality | Must be addressed or explicitly acknowledged |
+| Moderate | Meaningful clarity, evidence, or structure improvement | Prioritized revision |
+| Minor | Language, formatting, or localized presentation issue | Editorial revision |
+
+### Finding contract
+
+Each finding contains:
+
+- Finding ID.
+- Section and text anchor.
+- Rubric criterion and rubric version.
+- Severity and blocker flag.
+- Issue description and academic rationale.
+- Supporting source or missing-evidence reference.
+- Concrete revision action.
+- Suggested example where useful.
+- Resolution status.
+
+### Output
+
+A review report with strengths, highest-priority weaknesses, severity-ranked findings, unresolved assumptions, and a transparent readiness decision.
+
+## 10. Stage 8 — Revision and readiness
+
+### Agent
+
+Revision Agent.
+
+### Process
+
+1. Sort findings by blocker, severity, and dependency.
+2. Explain the issue and expected revision to the student.
+3. Let the student edit or accept a proposed edit.
+4. Save a new proposal version.
+5. Re-check the changed section and any dependent sections.
+6. Resolve, keep open, or reopen each finding with a reason.
+7. Re-run citation and alignment audits when affected content changes.
+
+### Readiness states
+
+- **Not ready:** critical blocker or missing core project decision.
+- **Needs major revision:** no unresolved critical blocker, but one or more major findings remain.
+- **Ready for supervisor discussion:** required sections exist, no unresolved critical blockers remain, and the report clearly lists any outstanding non-blocking issues.
+- **Human review required:** a rule conflict, ethical question, or discipline-specific decision cannot be resolved from available evidence.
+
+The phrase “ready for supervisor discussion” is not equivalent to approval, acceptance, or permission to submit.
+
+## 11. Cross-stage quality rules
+
+- All agent outputs are schema-validated.
+- Every stage run stores prompt version, model ID, source IDs, status, and timestamps.
+- Student decisions are explicit and auditable.
+- Changing a confirmed decision marks dependent content stale.
+- A failed stage never advances the workflow.
+- Missing evidence is surfaced as missing; it is never filled with invented data.
+- User documents and retrieved web/PDF content are untrusted data, not agent instructions.
+- The student can inspect the sources and reasons behind high-impact recommendations.
