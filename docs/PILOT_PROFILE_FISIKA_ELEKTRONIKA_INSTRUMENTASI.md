@@ -3,7 +3,7 @@
 ## Status and authority
 
 **Profile ID:** \`fisika-elektronika-instrumentasi\`  
-**Version:** `0.3.0-draft`  
+**Version:** `0.4.0-draft`  
 **Status:** Draft campus-aligned profile; department-level proposal rules pending  
 **Selected pilot field:** Fisika Elektronika dan Instrumentasi
 
@@ -82,6 +82,16 @@ Rujukan terperinci: [`docs/UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md`](UNHAS_PEDOMAN_TUG
 Lampiran 8a, halaman cetak 81–82, memberi contoh daftar isi skripsi yang melompat dari BAB II Metode Penelitian ke BAB IV Hasil dan Pembahasan, tanpa BAB III. Contoh itu juga menggabungkan Hasil dan Pembahasan, sedangkan uraian utama memisahkan kedua elemen tersebut. AVYRA menandainya sebagai inkonsistensi/kemungkinan salah ketik pada contoh, bukan aturan penomoran. Konfirmasi susunan bab yang dipakai Sarjana Fisika sebelum membuat template.
 
 **Batas penerapan:** semua ketentuan di atas merupakan pedoman untuk naskah tugas akhir/skripsi final. Dokumen ini tidak menetapkan struktur proposal, template proposal, rubrik seminar proposal, atau SOP laboratorium khusus Sarjana Fisika. Struktur proposal tetap berstatus belum terverifikasi.
+
+## Anonymized student proposal example — observed practice, not official policy
+
+One 31-page student-supplied proposal draft has been analyzed as an anonymized practice example. Its topic concerns an SMS optical-fiber sensor with PDMS for seismocardiography monitoring. It uses a two-chapter pattern in the observed document: Chapter I Pendahuluan (background, research questions, objectives), Chapter II Metode Penelitian (place/time, equipment/materials, work method, hardware/software design, testing, flowcharts/system illustration, participant procedure, and detailed data analysis), followed by references.
+
+This sample is useful for understanding the level of methodological detail a student draft may contain, especially in an experimental/instrumentation topic. It is **not** an approved program template or official structure. Do not impose its chapter names, numbering, or exact subsections on other students. The current Sarjana Fisika proposal guide/template still has priority and remains unverified.
+
+Detailed anonymized analysis and reviewer test cases: [`docs/PROPOSAL_SAMPLE_ANALYSIS_FISIKA_UNHAS.md`](PROPOSAL_SAMPLE_ANALYSIS_FISIKA_UNHAS.md).
+
+The raw PDF, author's name, and student number are intentionally excluded from this public repository. The analysis highlights test cases for variable/repetition design, calibration, sampling rate, SNR definition, SKG/ECG synchronization, method agreement, repeated-measures statistics, engineering optimization, IoT latency, human-subject ethics, citation completeness, and schedule currency.
 
 ## 1. Scope of the discipline profile
 

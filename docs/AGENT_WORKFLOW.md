@@ -195,6 +195,8 @@ Only accepted project decisions, the active academic-profile snapshot, verified 
 The uploaded SK Rektor 10438/2023 guide governs final-thesis writing, not the proposal outline. Its final skripsi structure is Abstract, Introduction, Methods, Results, Discussion, Conclusion, References, and optional Appendices. It integrates literature review into the Introduction rather than a separate chapter. Do not use the sample Lampiran 8a chapter-numbering gap as a rule. The Proposal Writer must use the separate, verified Sarjana Fisika proposal template once obtained; until then, preserve proposal section structure as configurable and not institution-approved.
 
 
+- An anonymized student proposal example is available as observed practice for an experimental/instrumentation topic. It may inform optional outline suggestions and the expected level of methodological detail, but it is not an official template and must never override current university/faculty/program rules.
+- If a local official proposal template is missing, tell the student that the format is unverified. A sample student draft may be offered only as a clearly labelled example, not silently copied as a mandatory structure.
 - Generate section blocks, not an untraceable whole-document string.
 - Link factual claims to internal source IDs.
 - Never fabricate results, field observations, sample sizes, datasets, approval letters, or references.
@@ -238,6 +240,15 @@ For experimental or instrument-development proposals in Fisika Elektronika dan I
 - Calibration method and reference instrument/standard where required.
 - Uncertainty, error sources, repeatability, and reproducibility where measurement claims depend on them.
 - Test scenarios, controls, reference comparisons, and validation criteria.
+- Experimental unit, sample-size/repetition rationale, condition order, and repeated-measures structure.
+- Calibration of the input measurand, actual sampling rate/timing, bandwidth, and anti-aliasing.
+- Signal/noise band definitions, repeatability metric validity, and clear detection/matching rules.
+- Agreement analysis that distinguishes correlation from agreement, including paired timing and device synchronization.
+- Statistical assumptions (including sphericity where relevant), post-hoc tests, and multiple-comparison control.
+- Predefined multi-metric engineering-optimization rule.
+- IoT timestamp basis, packet identity, latency, retries, and packet loss measurement.
+- Human-subject ethics, consent, privacy, and approval status when participants are involved.
+- Citation/reference-list bijection and schedule dates relative to the current date.
 - Electrical/laboratory hazards, power isolation, current/voltage limits, and safe test procedures where applicable.
 
 For simulation/theory studies, use model assumptions, governing equations, parameter provenance, numerical method, boundary conditions, sensitivity analysis, and validation against analytical, experimental, or credible published references instead of hardware-specific checks.

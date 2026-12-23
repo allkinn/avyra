@@ -21,6 +21,13 @@ The MVP is intentionally limited to one discipline pilot: **Fisika Elektronika d
 
 The MVP outcome is a **draft proposal following the confirmed Sarjana Fisika proposal structure**, accompanied by a review report and a traceable revision list. Until the current department/faculty template is obtained, AVYRA must not claim that a generic Chapters I–III outline is the official Unhas format. The document is a working draft for student and supervisor discussion, not a guarantee of academic approval.
 
+## Academic reference material
+
+- [Unhas final-project writing guide mapping](docs/UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md) — sourced university-wide final-thesis rules, with proposal-scope limitations.
+- [Anonymized student proposal example analysis](docs/PROPOSAL_SAMPLE_ANALYSIS_FISIKA_UNHAS.md) — observed student practice and methodology-review test cases; not an approved template.
+
+The public repository stores only anonymized analysis, not the student-supplied PDF or personal identifiers. Official rules always take precedence over sample student work.
+
 ## What exists today
 
 The current repository is a local-first Streamlit literature-research MVP. Its implemented capabilities are:

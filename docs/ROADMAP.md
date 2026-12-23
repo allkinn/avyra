@@ -20,7 +20,9 @@ Build in small increments on the current Streamlit + SQLite application. Preserv
 - Collect the current Sarjana Fisika proposal guide, approved template, proposal-stage rubric, citation instruction, and laboratory/electrical safety procedures.
 - Identify which documents are official and record version/effective dates.
 - Confirm the exact proposal chapter structure only from the current approved proposal guide/template.
-- Prepare a small set of anonymized examples and review cases that may be lawfully used for testing.
+- Analyze the user-provided 31-page Fisika proposal as an anonymized student-practice example; keep it separate from official rules and do not commit the raw PDF or student identifiers.
+- Turn its methodological strengths and weaknesses into reviewer regression cases (design/repetition, calibration, sampling, synchronization, statistics, IoT, ethics, and citation audit).
+- Collect additional examples only with permission and anonymize them before adding derived analysis to the public repository.
 - Define the general academic baseline and program-specific criteria.
 
 ### Deliverables
@@ -29,6 +31,7 @@ Build in small increments on the current Streamlit + SQLite application. Preserv
 - A sourced Unhas academic-context registry with document identifiers, dates, URLs, and scope warnings.
 - Required proposal section map and proposal formatting rules after the current program/faculty template is supplied.
 - General academic rubric plus a draft discipline rubric, clearly distinguished from official assessment rules.
+- An anonymized student-proposal practice analysis and a set of methodology/citation reviewer test cases, explicitly marked as non-authoritative.
 - Source documents and their provenance.
 
 ### Acceptance criteria

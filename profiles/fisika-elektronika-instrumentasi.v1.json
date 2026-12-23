@@ -1,9 +1,9 @@
 {
   "profile_id": "fisika-elektronika-instrumentasi",
   "display_name": "Fisika Elektronika dan Instrumentasi",
-  "profile_version": "0.3.0-draft",
+  "profile_version": "0.4.0-draft",
   "profile_scope": "discipline_pilot_baseline",
-  "profile_status": "draft_unhas_university_guide_mapped_proposal_rules_pending",
+  "profile_status": "draft_unhas_guide_and_anonymized_student_example_mapped_official_proposal_rules_pending",
   "official_institution_profile": false,
   "institution": {
     "name": "Universitas Hasanuddin",
@@ -806,6 +806,100 @@
         "sitasi dan kepustakaan"
       ],
       "proposal_guide_included": false
-    }
+    },
+    "reference_materials": [
+      {
+        "id": "student-proposal-example-skg-sms-pdms-2026",
+        "type": "anonymized_student_proposal_example",
+        "title": "Contoh proposal penelitian mahasiswa Fisika tentang sensor serat optik SMS berlapis PDMS untuk pemantauan seismokardiografi",
+        "source": "User-provided PDF, 31 pages",
+        "status": "observed_practice_only_not_official",
+        "formal_authority": false,
+        "scope": "Use as an anonymized example of one student's proposal-writing practice in the Sarjana Fisika/Elektronika dan Instrumentasi context. It is not a faculty-approved template, official department rule, or universal standard.",
+        "observed_structure": {
+          "front_matter": [
+            "Sampul",
+            "Daftar Isi",
+            "Daftar Gambar"
+          ],
+          "chapter_1": {
+            "title": "Pendahuluan",
+            "sections": [
+              "Latar Belakang",
+              "Rumusan Masalah",
+              "Tujuan Penelitian"
+            ]
+          },
+          "chapter_2": {
+            "title": "Metode Penelitian",
+            "sections": [
+              "Tempat dan Waktu Penelitian",
+              "Alat dan Bahan Penelitian",
+              "Metode Kerja",
+              "Perancangan Perangkat Keras",
+              "Perancangan Perangkat Lunak",
+              "Pengujian Alat",
+              "Bagan Alir Operasi Sistem",
+              "Ilustrasi Sistem Kerja Alat",
+              "Prosedur Pengambilan Data Subjek",
+              "Teknik Analisis Data"
+            ]
+          },
+          "back_matter": [
+            "Daftar Pustaka"
+          ]
+        },
+        "methodology_detail_observed": [
+          "Instrument and material inventory with model/specification and function.",
+          "Hardware fabrication and sensor preparation.",
+          "Software, acquisition, processing, and IoT visualization architecture.",
+          "Controlled test setup and system-operation flowcharts.",
+          "Human-subject procedure, inclusion/exclusion, consent, and ethics-approval plan.",
+          "Signal preprocessing, time/frequency-domain analysis, SNR, stability, repeatability, interval extraction, reference comparison, statistics, optimization, and IoT performance."
+        ],
+        "visual_artifacts_observed": [
+          "Research flowchart",
+          "Sensor/fabrication diagram",
+          "Software workflow",
+          "Controlled vibration test setup",
+          "System-operation flowchart",
+          "End-to-end system illustration"
+        ],
+        "review_cases": {
+          "strengths_to_preserve": [
+            "Background connects domain context, prior work, gap, planned study, and proposed contribution.",
+            "Research questions and objectives are both itemized and can be checked for one-to-one alignment.",
+            "Methods go beyond a generic description and name equipment, procedure, measurements, formulas, and statistical plan.",
+            "Controlled bench characterization is distinguished from measurements on human participants.",
+            "A reference measurement method is proposed for validation."
+          ],
+          "issues_to_test": [
+            "Do not treat an increased participant count alone as methodological novelty; require a defensible scientific or technical contribution and comparative evidence.",
+            "Clarify whether five repetitions occur per participant and per PDMS thickness; define the experimental unit, repeated-measures structure, and sample-size rationale.",
+            "For a sensor sensitivity claim, specify a calibrated mechanical input such as displacement or acceleration; a slope of optical power against frequency alone may not characterize sensitivity to mechanical amplitude.",
+            "State the actual acquisition sampling rate, timestamp behavior/jitter, effective bandwidth, and anti-aliasing approach; do not substitute an instrument's maximum rate for the verified acquisition rate.",
+            "Define the signal and noise frequency bands and the exact PSD integration procedure used for SNR.",
+            "Define a signal-stability and repeatability measurand that remains meaningful after filtering/centering; CV or RSD can become unstable when the mean approaches zero.",
+            "Explain SKG-to-ECG synchronization and beat matching, including missed beats, false detections, and outlier handling.",
+            "A detection-rate ratio alone does not account for false-positive detections; consider sensitivity, precision, and F1 or a clearly defined one-to-one matching protocol.",
+            "Pearson correlation measures association, not agreement. Preserve Bland-Altman analysis and define confidence intervals, proportional bias checks, and interpretation limits.",
+            "For repeated-measures ANOVA, specify sphericity assessment and correction when needed; specify post-hoc and multiplicity correction for both parametric and nonparametric paths.",
+            "Predefine how multiple performance metrics are combined to select an optimum PDMS thickness; statistical significance alone does not define the best engineering trade-off.",
+            "For end-to-end IoT latency, define timestamp origin, clock synchronization or round-trip measurement, packet identifiers, test duration, payload, and retry/deduplication behavior.",
+            "Human-subject measurements require an approved ethics pathway before recruitment/data collection, informed consent, privacy protection, and a non-diagnostic framing unless the study has appropriate clinical validation.",
+            "Check that citations and references are bijective; Javaid et al. (2017) is cited in the interval-extraction discussion but no matching entry appears in the supplied reference list.",
+            "Disambiguate same-year Agustiyanto citations with the matching 2025a/2025b suffix consistently.",
+            "Check whether the proposed schedule is still future-dated before reusing any timeline; the sample lists April-August 2026."
+          ]
+        },
+        "data_protection": {
+          "raw_pdf_committed": false,
+          "personal_name_copied": false,
+          "student_identifier_copied": false,
+          "handling": "Only an anonymized structural and methodological analysis is stored in this public repository. The student-identifying cover-page details and raw file are intentionally excluded."
+        },
+        "usage_rule": "Use this material to propose optional drafting patterns, build reviewer test cases, and illustrate questions to ask. Never present its section names, numbering, formatting, methods, sample size, or citations as official Unhas requirements without confirmation from the current program/faculty guide."
+      }
+    ]
   }
 }
