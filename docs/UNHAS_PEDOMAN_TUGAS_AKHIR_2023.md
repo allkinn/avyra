@@ -5,7 +5,7 @@
 - **Issuing authority:** Rektor Universitas Hasanuddin.
 - **Decision:** SK Rektor Nomor 10438/UN4.1/KEP/2023.
 - **Date:** 28 October 2023.
-- **Uploaded source reviewed:** \`pedoman tugas akhir.pdf\` (139 pages; uploaded copy SHA-256: \`cfb47735e1f682821d6580c7856db968d31fff69d35ee38408a520d39f421db6\`).
+- **Uploaded source reviewed:** `pedoman tugas akhir.pdf` (139 pages; uploaded copy SHA-256: `cfb47735e1f682821d6580c7856db968d31fff69d35ee38408a520d39f421db6`).
 - **Official Unhas PDF:** [Download the official PDF](https://www.unhas.ac.id/wp-content/uploads/2026/10/keputusan-rektor-10438-2023-pedoman-tugas-akhir-mahasiswa.pdf).
 - **Official document page:** [Pedoman Tugas Akhir Mahasiswa di Lingkup Universitas Hasanuddin](https://www.unhas.ac.id/dokumen/keputusan-rektor-10438-2023-pedoman-tugas-akhir-mahasiswa/?lang=id).
 
