@@ -198,7 +198,7 @@ pytest -q
 ruff check .
 ~~~
 
-CI runs compilation, tests, and lint for Python 3.11, 3.12, and 3.13 on pushes and pull requests to main. See docs/DEVELOPMENT.md and CONTRIBUTING.md.
+CI runs compilation, tests, and lint on Python 3.11 for pushes and pull requests to main. See docs/DEVELOPMENT.md and CONTRIBUTING.md.
 
 ## Roadmap
 
