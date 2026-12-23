@@ -3,7 +3,7 @@
 ## Status and authority
 
 **Profile ID:** \`fisika-elektronika-instrumentasi\`  
-**Version:** \`0.1.0-draft\`  
+**Version:** `0.2.0-draft`  
 **Status:** Draft campus-aligned profile; department-level proposal rules pending  
 **Selected pilot field:** Fisika Elektronika dan Instrumentasi
 
