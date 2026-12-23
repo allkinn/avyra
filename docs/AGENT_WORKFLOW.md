@@ -15,7 +15,7 @@ flowchart TD
     G -- Yes --> H[Research design]
     H --> I{Methodology accepted and aligned?}
     I -- No --> H
-    I -- Yes --> J[Proposal draft Chapters I-III]
+    I -- Yes --> J[Proposal draft using approved prodi template]
     J --> K[Citation and alignment checks]
     K --> L[Academic review]
     L --> M[Revision tasks]
@@ -192,6 +192,9 @@ Only accepted project decisions, the active academic-profile snapshot, verified 
 
 ### Drafting policy
 
+The uploaded SK Rektor 10438/2023 guide governs final-thesis writing, not the proposal outline. Its final skripsi structure is Abstract, Introduction, Methods, Results, Discussion, Conclusion, References, and optional Appendices. It integrates literature review into the Introduction rather than a separate chapter. Do not use the sample Lampiran 8a chapter-numbering gap as a rule. The Proposal Writer must use the separate, verified Sarjana Fisika proposal template once obtained; until then, preserve proposal section structure as configurable and not institution-approved.
+
+
 - Generate section blocks, not an untraceable whole-document string.
 - Link factual claims to internal source IDs.
 - Never fabricate results, field observations, sample sizes, datasets, approval letters, or references.
@@ -201,7 +204,7 @@ Only accepted project decisions, the active academic-profile snapshot, verified 
 
 ### Output
 
-A proposal draft containing Chapters I–III or the configured equivalent, plus a source list and open-information checklist.
+A proposal draft following the current Sarjana Fisika proposal template, plus a source list and open-information checklist. The 2023 university-wide guide describes the final skripsi and must not be treated as the proposal template.
 
 ## 8. Stage 6 — Citation, structure, and alignment audit
 

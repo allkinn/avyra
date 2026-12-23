@@ -3,7 +3,7 @@
 ## Status and authority
 
 **Profile ID:** \`fisika-elektronika-instrumentasi\`  
-**Version:** `0.2.0-draft`  
+**Version:** `0.3.0-draft`  
 **Status:** Draft campus-aligned profile; department-level proposal rules pending  
 **Selected pilot field:** Fisika Elektronika dan Instrumentasi
 
@@ -55,6 +55,33 @@ The program's published learning outcomes include knowledge of mathematics, comp
 - Explicit citation-style instruction for the proposal.
 - Laboratory access procedure and applicable electrical/laboratory safety SOPs.
 
+
+## Pedoman Tugas Akhir Unhas 2023 — hasil pemetaan dari PDF yang diberikan
+
+AVYRA telah memetakan dokumen **SK Rektor Universitas Hasanuddin Nomor 10438/UN4.1/KEP/2023, 28 Oktober 2023** (`pedoman tugas akhir.pdf`, 139 halaman). Salinan PDF tidak dimasukkan ke Git; repository menyimpan ringkasan, lokasi halaman, identitas dokumen, dan tautan PDF resmi.
+
+Rujukan terperinci: [`docs/UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md`](UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md).
+
+### Ketentuan yang sudah dipetakan untuk skripsi final
+
+- Struktur elemen skripsi: Abstrak, Pendahuluan, Metode, Hasil, Pembahasan, Kesimpulan, Daftar Pustaka, serta Lampiran bila ada (bagian 4.2.1 a, halaman cetak 22).
+- Tidak ada bab Tinjauan Pustaka terpisah. Materi kajian pustaka masuk ke Pendahuluan, khususnya 1.1 Latar Belakang; subbab teori atau studi kasus dapat ditambahkan bila perlu (bagian 4.2.2 b, halaman cetak 25).
+- Pendahuluan menguraikan justifikasi dan urgensi, penelitian sebelumnya, gap, pertanyaan/hipotesis, serta rencana menjawab pertanyaan (halaman cetak 25–26).
+- Metode harus cukup rinci agar validitas metode dapat dinilai; prosedur baru perlu dijelaskan agar dapat diulang atau dikembangkan (halaman cetak 26–27).
+- Hasil disajikan sistematis dan berbasis data; penjelasan mengapa hasil terjadi ditempatkan di Pembahasan, bukan di bagian Hasil (halaman cetak 27).
+- Pembahasan menjelaskan makna hasil dan kaitannya dengan pertanyaan/hipotesis. Kesimpulan menjawab pertanyaan atau tujuan penelitian (halaman cetak 27–28).
+- Abstrak skripsi final maksimum 250 kata, satu paragraf, dan maksimum enam kata kunci (halaman cetak 24–25).
+- Bahasa Indonesia ilmiah harus jelas, ringkas, tidak ambigu; istilah asing dijelaskan pada kemunculan pertama (halaman cetak 8–13).
+- Format final skripsi: B5, Arial, teks 10 pt, judul 11 pt tebal, margin 2,25 cm, spasi 1,15, dan satuan SI (halaman cetak 42–44).
+- Utamakan sumber primer dan literatur relevan yang baru (pedoman menyarankan lima tahun terakhir; bagian Pendahuluan menyebut referensi pendukung sebaiknya dua tahun terakhir jika sesuai) (halaman cetak 25–26 dan 48–49).
+- Daftar pustaka mengikuti ketentuan APA/Harvard author-date sebagai rumusan bagian 4.2.2 h; bagian 5.5.1 memberi keluwesan Harvard, Vancouver, atau gaya yang sesuai bidang/jurnal. Gaya aktif proposal harus dikonfirmasi kepada prodi (halaman cetak 29–31 dan 48–50).
+- Pedoman melarang fabrikasi, falsifikasi, plagiasi termasuk self-plagiarism, dan pelanggaran etika lain; laporan uji kemiripan disertakan pada skripsi final sebagai syarat kelayakan ujian (halaman cetak 6–7).
+
+### Temuan yang perlu ditangani hati-hati
+
+Lampiran 8a, halaman cetak 81–82, memberi contoh daftar isi skripsi yang melompat dari BAB II Metode Penelitian ke BAB IV Hasil dan Pembahasan, tanpa BAB III. Contoh itu juga menggabungkan Hasil dan Pembahasan, sedangkan uraian utama memisahkan kedua elemen tersebut. AVYRA menandainya sebagai inkonsistensi/kemungkinan salah ketik pada contoh, bukan aturan penomoran. Konfirmasi susunan bab yang dipakai Sarjana Fisika sebelum membuat template.
+
+**Batas penerapan:** semua ketentuan di atas merupakan pedoman untuk naskah tugas akhir/skripsi final. Dokumen ini tidak menetapkan struktur proposal, template proposal, rubrik seminar proposal, atau SOP laboratorium khusus Sarjana Fisika. Struktur proposal tetap berstatus belum terverifikasi.
 
 ## 1. Scope of the discipline profile
 

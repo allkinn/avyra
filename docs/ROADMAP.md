@@ -2,9 +2,9 @@
 
 ## 1. Delivery strategy
 
-Ship one complete student journey for the discipline pilot **Fisika Elektronika dan Instrumentasi** in the campus context of **Program Studi Sarjana Fisika, FMIPA, Universitas Hasanuddin**. The institution and formal program identity are mapped from official pages, but proposal-specific rules remain a draft until the current prodi/faculty guide, template, and rubric are verified.
+Ship one complete student journey for the discipline pilot **Fisika Elektronika dan Instrumentasi** in the campus context of **Program Studi Sarjana Fisika, FMIPA, Universitas Hasanuddin**. The institution and formal program identity are mapped from official pages. The uploaded university-wide SK Rektor 10438/2023 final-thesis guide has been mapped; proposal-specific rules still require the current prodi/faculty proposal guide, template, and rubric.
 
-The target is a working vertical slice: a student who begins without a research title can reach an editable Chapters I–III proposal draft with traceable references, an academic review report, and a revision checklist.
+The target is a working vertical slice: a student who begins without a research title can reach an editable proposal draft following the confirmed Sarjana Fisika proposal template, with traceable references, an academic review report, and a revision checklist. Do not assume Chapters I–III until the local template is obtained.
 
 Build in small increments on the current Streamlit + SQLite application. Preserve the literature search MVP and reuse it as a research service.
 
@@ -14,7 +14,9 @@ Build in small increments on the current Streamlit + SQLite application. Preserv
 
 - Set the pilot field to Fisika Elektronika dan Instrumentasi.
 - Map the confirmed institution and formal program: Universitas Hasanuddin, FMIPA, Program Studi Sarjana Fisika; keep the pilot discipline label separate from the program name.
-- Use the university-wide 2023 final-project guide and 2025 assessment rubric as sourced institutional context, while recording their scope limits.
+- Use the uploaded university-wide 2023 final-project guide and the separate 2025 assessment rubric as sourced institutional context, while recording their scope limits.
+- Record the 2023 guide's final-skripsi structure, no-separate-literature-review rule, writing/ethics rules, final-manuscript formatting, and reference guidance.
+- Flag the illustrative contents-page numbering gap (BAB II to BAB IV) in Lampiran 8a; do not infer a missing chapter rule from this example.
 - Collect the current Sarjana Fisika proposal guide, approved template, proposal-stage rubric, citation instruction, and laboratory/electrical safety procedures.
 - Identify which documents are official and record version/effective dates.
 - Confirm the exact proposal chapter structure only from the current approved proposal guide/template.
