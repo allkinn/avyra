@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">AVYRA symbol</title>
+  <rect width="120" height="120" rx="26" fill="#0B1118"/>
+  <path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66" fill="none" stroke="#62E6D0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 72h42" fill="none" stroke="#E8EFF5" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="60" cy="51" r="5.5" fill="#62E6D0"/>
+</svg>
