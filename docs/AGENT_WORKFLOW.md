@@ -37,7 +37,8 @@ Understand the student's current position without assuming they already have a t
 - Institution, faculty, study program, and degree level.
 - Current state: no idea, area of interest, title already chosen, or existing draft.
 - Interest areas, relevant courses, skills, experience, and preferred problem types.
-- Access to people, organizations, equipment, software, datasets, and field locations.
+- For the pilot field, possible measurement interests: physical quantity/phenomenon, sensor or measurement principle, electronics, signal, data acquisition, calibration, experiment, or simulation.
+- Access to laboratories, reference instruments, sensors, electronic components, microcontrollers/DAQ, software, datasets, and field sites.
 - Time, budget, location, ethics, privacy, and safety constraints.
 - Current academic stage and relevant institutional deadlines, if provided.
 
@@ -69,7 +70,9 @@ Research Agent, coordinated by the workflow orchestrator.
 ### Process
 
 1. Convert the student's interests into possible problem areas.
-2. Ask what phenomenon, stakeholder, system, or practical issue the student can actually observe.
+2. Ask what physical phenomenon or measurable quantity the student wants to understand, characterize, monitor, or control.
+3. Explore fitting directions such as sensor characterization, measurement-system design, signal conditioning, data acquisition, embedded instrumentation, calibration, uncertainty analysis, signal processing, experimental physics, or modeling/simulation.
+4. Ask what laboratory, equipment, reference instrument, dataset, and permissions the student can actually access.
 3. Search relevant scholarly records using the existing providers.
 4. Group evidence by theme, method, object, and publication period.
 5. Present approximately three to five topic directions, unless the available evidence supports fewer.
@@ -96,7 +99,7 @@ Topic Validator, supported by Research Agent.
 - Scope and clarity.
 - Relevant literature coverage.
 - Evidence of what prior studies have and have not addressed.
-- Data, participant, equipment, and access feasibility.
+- Data, participant, equipment, and access feasibility, including laboratory access, reference instruments, sensor availability, electronics/DAQ components, software, and calibration resources when relevant.
 - Methodological fit.
 - Time, budget, ethics, privacy, and safety.
 - Potential contribution, with limitations stated.
@@ -155,13 +158,19 @@ Methodology Agent.
 - Object, population, participants, sample, or dataset.
 - Inclusion/exclusion criteria where relevant.
 - Data sources and collection procedure.
-- Variables, constructs, or qualitative concepts.
-- Instruments, tools, sensors, or measurement procedures.
+- Variables, physical quantities (measurands), constructs, or qualitative concepts.
+- Measurement principle and sensor/transducer choice, where applicable.
+- Measurement range, resolution, accuracy, sensitivity, response time, and operating/environmental conditions, where relevant.
+- Analog front-end, signal conditioning, filtering, grounding/shielding, ADC, sampling rate, and data-acquisition path, where relevant.
+- Calibration method, reference standard/instrument, traceability, repeatability, reproducibility, and uncertainty/error budget, where relevant.
+- Experimental setup, controls, test cases, comparison baselines, and validation procedure.
 - Analysis methods and evaluation metrics.
 - Baselines or comparison conditions when appropriate.
 - Validity, reliability, verification, or triangulation strategy.
-- Ethical, privacy, safety, and permission requirements.
+- Ethical, privacy, electrical, optical, chemical, mechanical, laboratory-safety, and permission requirements as applicable.
 - Limitations and contingencies.
+
+Do not require hardware specifications for theory-only or simulation-only studies. The Methodology Agent must select the relevant measurement/instrumentation checks from the chosen design, not blindly apply every item.
 
 ### Alignment matrix
 
@@ -214,6 +223,21 @@ Citation Auditor and deterministic validators.
 The audit must separate metadata verification from the logical adequacy of a cited source.
 
 ## 9. Stage 7 — Academic review
+
+### Pilot-field review checklist
+
+For experimental or instrument-development proposals in Fisika Elektronika dan Instrumentasi, the reviewer checks the relevant subset of:
+
+- Clear definition of the physical quantity to be measured (measurand).
+- Justification of the measurement principle and sensor/transducer.
+- Fit of range, resolution, accuracy, sensitivity, response time, and environmental limits to the objective.
+- Justification of signal conditioning, noise, grounding/shielding, ADC, and sampling choices when used.
+- Calibration method and reference instrument/standard where required.
+- Uncertainty, error sources, repeatability, and reproducibility where measurement claims depend on them.
+- Test scenarios, controls, reference comparisons, and validation criteria.
+- Electrical/laboratory hazards, power isolation, current/voltage limits, and safe test procedures where applicable.
+
+For simulation/theory studies, use model assumptions, governing equations, parameter provenance, numerical method, boundary conditions, sensitivity analysis, and validation against analytical, experimental, or credible published references instead of hardware-specific checks.
 
 ### Agent
 

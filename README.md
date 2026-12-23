@@ -17,7 +17,7 @@
 
 A student should not need to arrive with a finished research title. AVYRA starts with the student's interests, academic program, available resources, and constraints. It guides the student through topic exploration, problem formulation, research design, proposal drafting, and evidence-grounded review.
 
-The MVP is intentionally limited to **one pilot study program**. The program has not yet been selected, so the application must use a configurable academic profile rather than hard-code a discipline.
+The MVP is intentionally limited to one pilot field: **Fisika Elektronika dan Instrumentasi**. This is a discipline-level pilot profile, not a claim about the official curriculum or proposal rules of a particular university. The profile starts as a configurable draft and must be reconciled with the student's institution, faculty, department, official proposal guide, rubric, and template.
 
 The MVP outcome is a **draft proposal covering Chapters I–III (or the institution's equivalent structure), accompanied by a review report and a traceable revision list**. The document is a working draft for student and supervisor discussion, not a guarantee of academic approval.
 
@@ -71,6 +71,8 @@ Official institutional documents take precedence over generic defaults. Conflict
 - [Proposed database model](docs/DATA_MODEL.md)
 - [Implementation roadmap and acceptance criteria](docs/ROADMAP.md)
 - [Current architecture and migration approach](docs/ARCHITECTURE.md)
+- [Pilot profile: Fisika Elektronika dan Instrumentasi](docs/PILOT_PROFILE_FISIKA_ELEKTRONIKA_INSTRUMENTASI.md)
+- [Machine-readable pilot profile](profiles/fisika-elektronika-instrumentasi.v1.json)
 
 ## Technology direction
 
@@ -153,4 +155,4 @@ CI runs compilation, tests, and lint on Python 3.11 for pushes and pull requests
 
 ## Roadmap
 
-The detailed staged roadmap and definition of done are in [docs/ROADMAP.md](docs/ROADMAP.md). The immediate next step is selecting the pilot study program and collecting its official proposal guide, assessment rubric, and approved template.
+The detailed staged roadmap and definition of done are in [docs/ROADMAP.md](docs/ROADMAP.md). The pilot field is now set to Fisika Elektronika dan Instrumentasi. The next academic setup task is collecting the chosen institution's official proposal guide, assessment rubric, approved template, and citation rules.

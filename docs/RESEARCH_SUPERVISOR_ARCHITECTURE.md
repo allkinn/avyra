@@ -120,6 +120,10 @@ Stage-run states:
 
 A project advances only when its stage output validates and required student decisions are confirmed. A student may revisit an earlier stage; downstream outputs must then be marked stale if they depend on a changed decision.
 
+### Pilot academic profile
+
+The first draft profile is `physics-electronics-instrumentation` and is stored in `profiles/fisika-elektronika-instrumentasi.v1.json`. It is a discipline-level baseline with provisional criteria. It must not be presented as the official rubric of a particular institution until mapped to that institution's current guide and assessment rubric. The profile is versioned so official updates create a new immutable version.
+
 ## 5. Agent contract
 
 All specialist agents implement the same conceptual contract:
@@ -200,6 +204,8 @@ For the first pilot, use a local lexical index (SQLite FTS5 if available) with m
 - Model-generated summaries must not be represented as direct quotations.
 - Exact quotations must retain page provenance and be verified against extracted source text.
 - Literature coverage limitations must be visible in any novelty or gap assessment.
+
+For the pilot field, the discipline rubric adds conditional checks for measurand definition, measurement principle, sensor/transducer fit, electronics and signal conditioning, DAQ/sampling, calibration traceability, uncertainty, experimental validation, reproducibility, and applicable laboratory/electrical safety. A criterion may be marked not applicable only with an explicit reason tied to the research design. Theory/simulation projects use the matching model-assumption and numerical-validation checks instead.
 
 ## 9. Review engine
 

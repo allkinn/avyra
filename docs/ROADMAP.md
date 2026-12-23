@@ -2,18 +2,19 @@
 
 ## 1. Delivery strategy
 
-Ship one complete student journey for one pilot study program before expanding to other disciplines.
+Ship one complete student journey for the pilot field **Fisika Elektronika dan Instrumentasi** before expanding to other disciplines. Treat the field profile as a draft until the chosen institution's official rules are collected and mapped.
 
 The target is a working vertical slice: a student who begins without a research title can reach an editable Chapters I–III proposal draft with traceable references, an academic review report, and a revision checklist.
 
 Build in small increments on the current Streamlit + SQLite application. Preserve the literature search MVP and reuse it as a research service.
 
-## 2. Phase 0 — Pilot program and academic requirements
+## 2. Phase 0 — Fisika Elektronika dan Instrumentasi pilot profile
 
 ### Work
 
-- Select the one pilot study program.
-- Collect its current proposal guide, assessment rubric, approved template, citation rules, and methodology guidance.
+- Set the pilot field to Fisika Elektronika dan Instrumentasi.
+- Confirm the institution, faculty, formal department/program name, and degree level; do not infer them from the field label.
+- Collect the current proposal guide, assessment rubric, approved template, citation rules, laboratory safety rules, and methodology guidance.
 - Identify which documents are official and record version/effective dates.
 - Confirm the exact proposal chapter structure.
 - Prepare a small set of anonymized examples and review cases that may be lawfully used for testing.
@@ -21,15 +22,18 @@ Build in small increments on the current Streamlit + SQLite application. Preserv
 
 ### Deliverables
 
-- One versioned academic profile.
-- Required section map and formatting rules.
-- General and program-specific rubric configuration.
+- One versioned draft discipline profile for Fisika Elektronika dan Instrumentasi.
+- Institution-specific profile metadata and official source registry.
+- Required section map and formatting rules after campus documents are supplied.
+- General academic rubric plus a draft discipline rubric, clearly distinguished from official assessment rules.
 - Source documents and their provenance.
 
 ### Acceptance criteria
 
-- The pilot program is explicitly named.
-- The official documents are identifiable and current.
+- The pilot field is explicitly named Fisika Elektronika dan Instrumentasi.
+- The institution and formal program identity are confirmed rather than guessed.
+- The official documents are identifiable, current, and versioned.
+- Draft discipline criteria are mapped to the official rubric or explicitly retained as provisional.
 - Each required section maps to a guide or institutional rule.
 - Ambiguities and conflicts are documented instead of guessed.
 

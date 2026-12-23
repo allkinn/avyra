@@ -24,7 +24,7 @@ AVYRA should lower the entry barrier without removing the student's responsibili
 
 Primary user: an undergraduate student preparing a final-project or thesis proposal.
 
-Initial deployment: one pilot study program. The program name is intentionally not hard-coded because it has not yet been selected.
+Initial deployment: one pilot field, **Fisika Elektronika dan Instrumentasi**. This is a discipline-level profile for the first vertical slice, not an assertion that every institution uses this exact name as a formal study-program title. Institution, faculty, department/program, degree level, official proposal structure, and current rubric remain configurable and must be supplied from the student's campus documents.
 
 MVP output:
 
@@ -72,14 +72,13 @@ Each project uses an immutable snapshot of its active academic-profile version f
 - Ethical, privacy, and safety considerations where relevant.
 - Academic language, structure, and citation integrity.
 
-### Layer B — Program-specific expectations
+### Layer B — Pilot-field and institution-specific expectations
 
-- Official proposal guide and template.
-- Program assessment rubric.
-- Discipline-specific terminology and methods.
-- Expected research designs, validation approaches, and standards.
-- Required chapter and subsection structure.
-- Citation and bibliography rules.
+The initial discipline baseline is Fisika Elektronika dan Instrumentasi. It includes candidate research areas such as sensors and transducers; measurement systems and metrology; analog/digital electronics and signal conditioning; data acquisition and embedded instrumentation; signal processing; experimental characterization; calibration and uncertainty analysis; modeling and simulation; and measurement-centered monitoring/control.
+
+This baseline is a menu, not a mandatory checklist for every thesis. A theory or simulation study must not be forced to specify hardware it does not use. An instrument-development study must be reviewed more deeply on measurement principles, calibration, uncertainty, validation, and safety.
+
+Institution-specific requirements still come from the official proposal guide, assessment rubric, approved template, citation rules, and methodology guidance. These documents must be versioned and take precedence over the draft discipline baseline.
 
 ### Layer C — Student-provided supervisor context
 
@@ -88,6 +87,10 @@ Students may optionally provide written feedback, a review checklist, or example
 ### Conflict handling
 
 Institutional official documents are the default authority for formal requirements. Program rubrics are used to interpret assessment expectations. General academic defaults fill gaps only when no governing rule is available. Student-provided supervisor preferences are treated as additional context and any conflict is surfaced for confirmation.
+
+### Pilot-field feasibility questions
+
+For Fisika Elektronika dan Instrumentasi, topic exploration should ask about the phenomenon and measurand, expected measurement range, sensor or measurement principle, available reference instruments, calibration access, resolution/accuracy needs, signal-conditioning and acquisition needs, laboratory access, equipment/software, safety, budget, and project duration. These questions are conditional: AVYRA asks only what is relevant to the student's selected research direction.
 
 ## 7. Topic selection criteria
 
@@ -146,8 +149,8 @@ Use lecturer or supervisor review of anonymized pilot outputs to measure agreeme
 
 ## 11. Decisions still required before the pilot
 
-- Select the pilot study program.
-- Obtain the current official proposal guide, assessment rubric, template, and citation rules.
+- Confirm the institution, faculty, formal department/program name, and degree level; do not infer them from the field label.
+- Obtain the current official proposal guide, assessment rubric, template, citation rules, laboratory safety rules, and relevant methodology guidance.
 - Confirm whether the pilot output is exactly Chapters I–III or another local structure.
 - Agree on sample proposals or anonymized examples that may legally be used to test formatting and review behavior.
 - Identify lecturers or academic reviewers willing to evaluate a small set of anonymized outputs.

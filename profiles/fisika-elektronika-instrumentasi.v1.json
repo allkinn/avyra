@@ -1,0 +1,452 @@
+{
+  "profile_id": "fisika-elektronika-instrumentasi",
+  "display_name": "Fisika Elektronika dan Instrumentasi",
+  "profile_version": "0.1.0-draft",
+  "profile_scope": "discipline_pilot_baseline",
+  "profile_status": "draft_pending_institution_mapping",
+  "official_institution_profile": false,
+  "institution": null,
+  "faculty": null,
+  "formal_program_name": null,
+  "degree_level": "undergraduate",
+  "effective_date": null,
+  "language": "id",
+  "purpose": "Configurable discipline baseline for AVYRA's first research-supervisor workflow pilot. Not an official university curriculum, accreditation standard, or institutional assessment rubric.",
+  "pilot_decisions": {
+    "selected_by_product_owner": true,
+    "selected_field": "Fisika Elektronika dan Instrumentasi",
+    "formal_program_identity_confirmed": false,
+    "institution_documents_received": false
+  },
+  "focus_areas": [
+    {
+      "id": "sensors-transducers",
+      "name": "Sensor dan transduser",
+      "examples": [
+        "characterization",
+        "sensitivity",
+        "linearity",
+        "hysteresis",
+        "response time",
+        "environmental effects"
+      ]
+    },
+    {
+      "id": "measurement-metrology",
+      "name": "Sistem pengukuran dan metrologi",
+      "examples": [
+        "measurement principles",
+        "calibration",
+        "traceability",
+        "uncertainty",
+        "repeatability",
+        "reproducibility"
+      ]
+    },
+    {
+      "id": "analog-electronics",
+      "name": "Elektronika analog dan pengondisi sinyal",
+      "examples": [
+        "amplifiers",
+        "filters",
+        "bridges",
+        "low-noise front ends",
+        "signal conditioning"
+      ]
+    },
+    {
+      "id": "digital-electronics-daq",
+      "name": "Elektronika digital dan akuisisi data",
+      "examples": [
+        "ADC/DAC",
+        "sampling",
+        "resolution",
+        "microcontrollers",
+        "FPGA",
+        "DAQ"
+      ]
+    },
+    {
+      "id": "embedded-instrumentation",
+      "name": "Embedded dan instrumentasi cerdas",
+      "examples": [
+        "firmware",
+        "instrument automation",
+        "IoT measurement",
+        "edge processing"
+      ]
+    },
+    {
+      "id": "signal-processing",
+      "name": "Pemrosesan sinyal dan data pengukuran",
+      "examples": [
+        "filtering",
+        "noise analysis",
+        "feature extraction",
+        "spectral analysis",
+        "sensor fusion"
+      ]
+    },
+    {
+      "id": "experimental-physics",
+      "name": "Eksperimen dan karakterisasi fisis",
+      "examples": [
+        "experimental setup",
+        "controlled tests",
+        "uncertainty budget",
+        "reference comparison"
+      ]
+    },
+    {
+      "id": "modeling-simulation",
+      "name": "Pemodelan dan simulasi",
+      "examples": [
+        "physical models",
+        "numerical methods",
+        "parameter estimation",
+        "sensitivity analysis",
+        "validation"
+      ]
+    },
+    {
+      "id": "control-monitoring",
+      "name": "Sistem kendali dan pemantauan berbasis pengukuran",
+      "examples": [
+        "feedback control",
+        "condition monitoring",
+        "instrumented systems"
+      ]
+    }
+  ],
+  "research_design_families": [
+    {
+      "id": "experimental-characterization",
+      "name": "Eksperimen dan karakterisasi",
+      "requires_hardware_details": true
+    },
+    {
+      "id": "instrument-development",
+      "name": "Perancangan/pengembangan instrumen",
+      "requires_hardware_details": true
+    },
+    {
+      "id": "measurement-system-validation",
+      "name": "Validasi sistem pengukuran",
+      "requires_hardware_details": true
+    },
+    {
+      "id": "signal-processing",
+      "name": "Pengolahan dan analisis sinyal",
+      "requires_hardware_details": "conditional"
+    },
+    {
+      "id": "embedded-daq",
+      "name": "Embedded systems dan data acquisition",
+      "requires_hardware_details": true
+    },
+    {
+      "id": "modeling-simulation",
+      "name": "Pemodelan dan simulasi",
+      "requires_hardware_details": false
+    },
+    {
+      "id": "theoretical-computational",
+      "name": "Kajian teoretis/komputasional",
+      "requires_hardware_details": false
+    },
+    {
+      "id": "field-measurement",
+      "name": "Pengukuran lapangan",
+      "requires_hardware_details": "conditional"
+    }
+  ],
+  "discovery_questions": [
+    {
+      "id": "interest",
+      "question": "Fenomena atau besaran fisika apa yang paling menarik buat kamu?",
+      "required": true
+    },
+    {
+      "id": "measurand",
+      "question": "Apa yang ingin diukur, diamati, dikarakterisasi, atau dipahami?",
+      "required": false
+    },
+    {
+      "id": "research_mode",
+      "question": "Kamu lebih tertarik eksperimen, merancang instrumen, pemrosesan sinyal, pemodelan/simulasi, atau kombinasi?",
+      "required": true
+    },
+    {
+      "id": "resource_access",
+      "question": "Laboratorium, sensor, alat ukur pembanding, komponen elektronik, DAQ, software, atau dataset apa yang realistis kamu akses?",
+      "required": true
+    },
+    {
+      "id": "constraints",
+      "question": "Berapa waktu, anggaran, kemampuan teknis, dan batas keselamatan yang perlu dipertimbangkan?",
+      "required": true
+    }
+  ],
+  "conditional_methodology_checks": [
+    {
+      "id": "measurand-definition",
+      "label": "Definisi besaran yang diukur (measurand)",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "field-measurement"
+      ]
+    },
+    {
+      "id": "measurement-principle",
+      "label": "Prinsip pengukuran dan alasan pemilihan sensor/transduser",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "field-measurement"
+      ]
+    },
+    {
+      "id": "sensor-performance",
+      "label": "Rentang ukur, resolusi, akurasi, sensitivitas, waktu respons, dan kondisi operasi",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "field-measurement"
+      ]
+    },
+    {
+      "id": "signal-chain",
+      "label": "Pengondisi sinyal, noise, grounding/shielding, ADC, sampling, dan jalur akuisisi data",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "embedded-daq",
+        "signal-processing"
+      ]
+    },
+    {
+      "id": "calibration-traceability",
+      "label": "Kalibrasi, instrumen/standar acuan, dan ketertelusuran",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "field-measurement"
+      ]
+    },
+    {
+      "id": "uncertainty-error",
+      "label": "Sumber kesalahan, repeatability, reproducibility, dan ketidakpastian pengukuran",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "field-measurement"
+      ]
+    },
+    {
+      "id": "test-validation",
+      "label": "Skenario pengujian, kontrol, baseline/pembanding, dan kriteria validasi",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "embedded-daq",
+        "modeling-simulation"
+      ]
+    },
+    {
+      "id": "model-assumptions",
+      "label": "Asumsi model, persamaan pengendali, kondisi batas, metode numerik, dan asal parameter",
+      "applies_to": [
+        "modeling-simulation",
+        "theoretical-computational"
+      ]
+    },
+    {
+      "id": "model-validation",
+      "label": "Analisis sensitivitas dan validasi terhadap solusi analitik, eksperimen, atau referensi terpublikasi",
+      "applies_to": [
+        "modeling-simulation",
+        "theoretical-computational"
+      ]
+    },
+    {
+      "id": "lab-electrical-safety",
+      "label": "Keselamatan listrik/laboratorium, isolasi daya, batas arus/tegangan, dan prosedur kerja aman",
+      "applies_to": [
+        "experimental-characterization",
+        "instrument-development",
+        "measurement-system-validation",
+        "embedded-daq",
+        "field-measurement"
+      ]
+    }
+  ],
+  "hybrid_review": {
+    "general_academic_baseline_weight_percent": 55,
+    "discipline_specific_baseline_weight_percent": 45,
+    "supervisor_context": {
+      "enabled": true,
+      "scoring_weight_percent": 0,
+      "purpose": "Optional qualitative context from student-provided feedback; it does not override official institutional requirements or automatically change numeric rubric weights."
+    },
+    "discipline_rubric_weights_sum_percent": 100,
+    "discipline_rubric": [
+      {
+        "id": "problem-significance",
+        "label": "Signifikansi dan batas masalah penelitian",
+        "weight_percent": 8,
+        "applies_to": "all"
+      },
+      {
+        "id": "literature-gap",
+        "label": "Kualitas literatur dan dukungan klaim gap/kontribusi",
+        "weight_percent": 10,
+        "applies_to": "all"
+      },
+      {
+        "id": "question-objective-alignment",
+        "label": "Keselarasan pertanyaan, tujuan, dan luaran",
+        "weight_percent": 8,
+        "applies_to": "all"
+      },
+      {
+        "id": "physical-foundation",
+        "label": "Landasan fisika, teori, model, dan definisi konsep",
+        "weight_percent": 8,
+        "applies_to": "all"
+      },
+      {
+        "id": "measurement-principle-sensor",
+        "label": "Prinsip pengukuran dan kesesuaian sensor/transduser",
+        "weight_percent": 10,
+        "applies_to": [
+          "experimental-characterization",
+          "instrument-development",
+          "measurement-system-validation",
+          "field-measurement"
+        ]
+      },
+      {
+        "id": "electronics-instrument-architecture",
+        "label": "Rancangan elektronika, instrumentasi, dan akuisisi data",
+        "weight_percent": 10,
+        "applies_to": [
+          "instrument-development",
+          "embedded-daq",
+          "experimental-characterization"
+        ]
+      },
+      {
+        "id": "calibration-traceability",
+        "label": "Kalibrasi dan ketertelusuran pengukuran",
+        "weight_percent": 8,
+        "applies_to": [
+          "experimental-characterization",
+          "instrument-development",
+          "measurement-system-validation",
+          "field-measurement"
+        ]
+      },
+      {
+        "id": "uncertainty-error-analysis",
+        "label": "Analisis kesalahan dan ketidakpastian",
+        "weight_percent": 8,
+        "applies_to": [
+          "experimental-characterization",
+          "instrument-development",
+          "measurement-system-validation",
+          "field-measurement"
+        ]
+      },
+      {
+        "id": "experimental-protocol",
+        "label": "Prosedur eksperimen, kontrol, dan skenario pengujian",
+        "weight_percent": 8,
+        "applies_to": [
+          "experimental-characterization",
+          "instrument-development",
+          "measurement-system-validation",
+          "embedded-daq",
+          "field-measurement"
+        ]
+      },
+      {
+        "id": "data-analysis-metrics",
+        "label": "Analisis data, pemrosesan sinyal, dan metrik evaluasi",
+        "weight_percent": 8,
+        "applies_to": "all"
+      },
+      {
+        "id": "validation-reproducibility",
+        "label": "Validasi, repeatability, reproducibility, dan keterulangan",
+        "weight_percent": 8,
+        "applies_to": "all"
+      },
+      {
+        "id": "feasibility-safety-ethics",
+        "label": "Kelayakan sumber daya, etika, privasi, dan keselamatan",
+        "weight_percent": 6,
+        "applies_to": "all"
+      }
+    ]
+  },
+  "review_severity": [
+    {
+      "id": "critical",
+      "label": "Kritis",
+      "blocks_readiness": true
+    },
+    {
+      "id": "major",
+      "label": "Mayor",
+      "blocks_readiness_by_default": false
+    },
+    {
+      "id": "moderate",
+      "label": "Sedang",
+      "blocks_readiness_by_default": false
+    },
+    {
+      "id": "minor",
+      "label": "Minor",
+      "blocks_readiness_by_default": false
+    }
+  ],
+  "proposal_structure": {
+    "status": "pending_official_institution_template",
+    "provisional_default": [
+      "Bab I — Pendahuluan",
+      "Bab II — Tinjauan Pustaka/Landasan Teori",
+      "Bab III — Metodologi Penelitian"
+    ],
+    "note": "Replace this provisional outline with the official guide/template supplied by the selected institution."
+  },
+  "citation_style": {
+    "value": null,
+    "status": "pending_institution_guidance"
+  },
+  "safety_and_integrity": {
+    "no_fabricated_measurements_or_results": true,
+    "no_unverified_calibration_claims": true,
+    "require_safety_review_when_hazardous_equipment_is_used": true,
+    "hardware_checks_must_be_conditional_on_research_design": true,
+    "novelty_claims_require_literature_provenance_and_search_limitations": true
+  },
+  "required_institution_mapping": [
+    "institution",
+    "faculty",
+    "formal_program_or_concentration_name",
+    "degree_level",
+    "official_proposal_guide",
+    "official_assessment_rubric",
+    "approved_proposal_template",
+    "citation_and_reference_rules",
+    "laboratory_and_electrical_safety_guidance"
+  ]
+}
