@@ -7,6 +7,7 @@ MANAGED_ENV_KEYS = {
     "openai": "AVYRA_OPENAI_API_KEY",
     "anthropic": "AVYRA_ANTHROPIC_API_KEY",
     "gemini": "AVYRA_GEMINI_API_KEY",
+    "deepseek": "AVYRA_DEEPSEEK_API_KEY",
 }
 
 class CredentialResolverError(RuntimeError):

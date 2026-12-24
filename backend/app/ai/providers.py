@@ -2,7 +2,7 @@ from __future__ import annotations
 import os
 import time
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlencode, urlparse
 import httpx
 from backend.app.ai.domain import AIMessage, GenerationRequest, GenerationResult, ModelInfo, ProviderError
 
@@ -10,9 +10,10 @@ DEFAULT_BASE_URLS = {
     "openai": "https://api.openai.com/v1",
     "anthropic": "https://api.anthropic.com/v1",
     "gemini": "https://generativelanguage.googleapis.com/v1beta",
+    "deepseek": "https://api.deepseek.com",
     "ollama": os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
 }
-PROVIDER_LABELS = {"openai": "OpenAI", "anthropic": "Anthropic", "gemini": "Google Gemini", "ollama": "Ollama"}
+PROVIDER_LABELS = {"openai": "OpenAI", "anthropic": "Anthropic · Claude", "gemini": "Google Gemini", "deepseek": "DeepSeek", "ollama": "Ollama"}
 
 def validate_local_ollama_url(value: str | None) -> str:
     candidate = (value or DEFAULT_BASE_URLS["ollama"]).strip().rstrip("/")
@@ -38,6 +39,8 @@ class ProviderAdapter:
         code = response.status_code
         if code in {401, 403}:
             message = "Autentikasi ditolak. Periksa API key dan akses model."
+        elif code == 402:
+            message = "Saldo atau billing provider tidak mencukupi. Periksa akun API."
         elif code == 404:
             message = "Endpoint atau model tidak ditemukan. Periksa model ID."
         elif code == 429:
@@ -111,8 +114,26 @@ class AnthropicAdapter(ProviderAdapter):
         return {"x-api-key": api_key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"}
 
     def list_models(self, api_key: str | None, base_url: str | None = None) -> list[ModelInfo]:
-        data = self._request("GET", f"{self._base(base_url)}/models", api_key=api_key)
-        return [ModelInfo(x["id"], x.get("display_name") or x["id"], {"text_input": True, "text_output": True, "streaming": False, "metadata_verified": False}) for x in data.get("data", []) if isinstance(x, dict) and isinstance(x.get("id"), str)]
+        result = []
+        cursor = None
+        seen = set()
+        for _ in range(50):
+            url = f"{self._base(base_url)}/models"
+            if cursor:
+                url += "?" + urlencode({"after_id": cursor})
+            data = self._request("GET", url, api_key=api_key)
+            for item in data.get("data", []):
+                if isinstance(item, dict) and isinstance(item.get("id"), str):
+                    result.append(ModelInfo(item["id"], item.get("display_name") or item["id"],
+                        {"text_input": True, "text_output": True, "streaming": False, "metadata_verified": False},
+                        item.get("max_input_tokens"), item.get("max_tokens")))
+            if not data.get("has_more"):
+                return result
+            cursor = data.get("last_id")
+            if not isinstance(cursor, str) or not cursor or cursor in seen:
+                raise ProviderError("Daftar model Anthropic tidak lengkap. Coba tes koneksi lagi.")
+            seen.add(cursor)
+        raise ProviderError("Daftar model Anthropic terlalu panjang. Coba lagi.")
 
     def generate(self, api_key: str | None, request: GenerationRequest, base_url: str | None = None) -> GenerationResult:
         body: dict[str, Any] = {"model": request.model_id, "max_tokens": request.max_output_tokens, "messages": self._messages(request.messages)}
@@ -134,39 +155,92 @@ class GeminiAdapter(ProviderAdapter):
         return {"x-goog-api-key": api_key, "Content-Type": "application/json"}
 
     def list_models(self, api_key: str | None, base_url: str | None = None) -> list[ModelInfo]:
-        data = self._request("GET", f"{self._base(base_url)}/models", api_key=api_key)
-        return [ModelInfo(x["name"].removeprefix("models/"), x.get("displayName") or x["name"], {"text_input": True, "text_output": True, "streaming": False, "supported_methods": x.get("supportedGenerationMethods", []), "metadata_verified": False}, x.get("inputTokenLimit"), x.get("outputTokenLimit")) for x in data.get("models", []) if isinstance(x, dict) and isinstance(x.get("name"), str)]
+        result = []
+        cursor = None
+        seen = set()
+        for _ in range(50):
+            url = f"{self._base(base_url)}/models"
+            if cursor:
+                url += "?" + urlencode({"pageToken": cursor})
+            data = self._request("GET", url, api_key=api_key)
+            for item in data.get("models", []):
+                if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                    continue
+                methods = item.get("supportedGenerationMethods", [])
+                if "generateContent" not in methods:
+                    continue
+                name = item["name"].removeprefix("models/")
+                result.append(ModelInfo(name, item.get("displayName") or name,
+                    {"text_input": True, "text_output": True, "streaming": False,
+                     "supported_methods": methods, "metadata_verified": False},
+                    item.get("inputTokenLimit"), item.get("outputTokenLimit")))
+            cursor = data.get("nextPageToken")
+            if not cursor:
+                return result
+            if not isinstance(cursor, str) or cursor in seen:
+                raise ProviderError("Daftar model Gemini tidak lengkap. Coba tes koneksi lagi.")
+            seen.add(cursor)
+        raise ProviderError("Daftar model Gemini terlalu panjang. Coba lagi.")
 
     def generate(self, api_key: str | None, request: GenerationRequest, base_url: str | None = None) -> GenerationResult:
-        from google import genai
-        prompt = "\n\n".join(f"{msg.role.upper()}: {msg.content}" for msg in request.messages)
-        config: dict[str, Any] = {"max_output_tokens": request.max_output_tokens}
+        contents = [{"role": "model" if m.role == "assistant" else "user", "parts": [{"text": m.content}]} for m in request.messages]
+        config: dict[str, Any] = {"maxOutputTokens": request.max_output_tokens}
         if request.temperature is not None:
             config["temperature"] = request.temperature
+        body: dict[str, Any] = {"contents": contents, "generationConfig": config}
+        if request.system_instruction:
+            body["systemInstruction"] = {"parts": [{"text": request.system_instruction}]}
         started = time.perf_counter()
-        try:
-            client = genai.Client(api_key=api_key)
-            interaction = client.interactions.create(
-                model=request.model_id,
-                input=prompt,
-                system_instruction=request.system_instruction or "",
-                generation_config=config,
-                store=False,
-            )
-        except Exception as exc:
-            raise ProviderError("Gemini gagal memproses permintaan. Periksa model, API key, kuota, dan parameter.") from exc
-        usage = getattr(interaction, "usage", None)
-        if usage is not None and hasattr(usage, "model_dump"):
-            usage = usage.model_dump()
-        if not isinstance(usage, dict):
-            usage = {}
-        return GenerationResult(
-            str(getattr(interaction, "output_text", "") or ""), self.provider, request.model_id,
-            usage.get("total_input_tokens") or usage.get("input_tokens"),
-            usage.get("total_output_tokens") or usage.get("output_tokens"),
-            getattr(interaction, "status", None),
-            int((time.perf_counter()-started)*1000), getattr(interaction, "id", None),
-        )
+        model = quote(request.model_id.removeprefix("models/"), safe="")
+        data = self._request("POST", f"{self._base(base_url)}/models/{model}:generateContent", api_key=api_key, payload=body, timeout=120)
+        candidates = data.get("candidates") or []
+        if not candidates:
+            raise ProviderError("Gemini tidak mengembalikan jawaban. Periksa akses model atau filter konten, lalu coba lagi.")
+        candidate = candidates[0]
+        parts = (candidate.get("content") or {}).get("parts") or []
+        text = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict) and not part.get("thought"))
+        usage = data.get("usageMetadata") or {}
+        output_tokens = usage.get("candidatesTokenCount")
+        thoughts_tokens = usage.get("thoughtsTokenCount")
+        if isinstance(thoughts_tokens, int):
+            output_tokens = (output_tokens or 0) + thoughts_tokens
+        return GenerationResult(text, self.provider, request.model_id, usage.get("promptTokenCount"),
+            output_tokens, candidate.get("finishReason"),
+            int((time.perf_counter()-started)*1000), data.get("responseId"))
+
+
+class DeepSeekAdapter(ProviderAdapter):
+    provider = "deepseek"
+
+    def _headers(self, api_key: str | None) -> dict[str, str]:
+        if not api_key:
+            raise ProviderError("DeepSeek membutuhkan API key.")
+        return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+    def list_models(self, api_key: str | None, base_url: str | None = None) -> list[ModelInfo]:
+        data = self._request("GET", f"{self._base(base_url)}/models", api_key=api_key)
+        return [ModelInfo(item["id"], item.get("name") or item["id"],
+            {"text_input": True, "text_output": True, "streaming": False, "metadata_verified": False},
+            item.get("context_window"), item.get("max_output_tokens"))
+            for item in data.get("data", []) if isinstance(item, dict) and isinstance(item.get("id"), str)]
+
+    def generate(self, api_key: str | None, request: GenerationRequest, base_url: str | None = None) -> GenerationResult:
+        messages = self._messages(request.messages)
+        if request.system_instruction:
+            messages.insert(0, {"role": "system", "content": request.system_instruction})
+        body: dict[str, Any] = {"model": request.model_id, "messages": messages, "max_tokens": request.max_output_tokens, "stream": False}
+        if request.temperature is not None:
+            body["temperature"] = request.temperature
+        started = time.perf_counter()
+        data = self._request("POST", f"{self._base(base_url)}/chat/completions", api_key=api_key, payload=body, timeout=120)
+        choices = data.get("choices") or []
+        if not choices:
+            raise ProviderError("DeepSeek tidak mengembalikan jawaban. Coba lagi.")
+        choice = choices[0]
+        usage = data.get("usage") or {}
+        return GenerationResult(str((choice.get("message") or {}).get("content") or ""), self.provider, request.model_id,
+            usage.get("prompt_tokens"), usage.get("completion_tokens"), choice.get("finish_reason"),
+            int((time.perf_counter()-started)*1000), data.get("id"))
 
 class OllamaAdapter(ProviderAdapter):
     provider = "ollama"
@@ -193,7 +267,7 @@ class OllamaAdapter(ProviderAdapter):
 
 ADAPTERS: dict[str, ProviderAdapter] = {
     "openai": OpenAIAdapter(), "anthropic": AnthropicAdapter(),
-    "gemini": GeminiAdapter(), "ollama": OllamaAdapter(),
+    "gemini": GeminiAdapter(), "deepseek": DeepSeekAdapter(), "ollama": OllamaAdapter(),
 }
 
 def get_adapter(provider: str) -> ProviderAdapter:
@@ -203,6 +277,6 @@ def get_adapter(provider: str) -> ProviderAdapter:
         raise ProviderError("Provider belum didukung AVYRA.") from exc
 
 def managed_key_configured(provider: str) -> bool:
-    names = {"openai": "AVYRA_OPENAI_API_KEY", "anthropic": "AVYRA_ANTHROPIC_API_KEY", "gemini": "AVYRA_GEMINI_API_KEY"}
+    names = {"openai": "AVYRA_OPENAI_API_KEY", "anthropic": "AVYRA_ANTHROPIC_API_KEY", "gemini": "AVYRA_GEMINI_API_KEY", "deepseek": "AVYRA_DEEPSEEK_API_KEY"}
     name = names.get(provider)
     return bool(name and os.getenv(name, "").strip())

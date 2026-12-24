@@ -57,9 +57,10 @@ Open http://127.0.0.1:5173. API docs: http://127.0.0.1:8000/docs.
 
 ## AI Gateway
 
-AVYRA includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropic, Google Gemini, and Ollama.
+AVYRA includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropic Claude, Google Gemini, DeepSeek, and Ollama.
 
 - **ChatGPT plan:** local installations can authorize an eligible ChatGPT account through the official Sign in with ChatGPT flow.
+- **Claude, Gemini, and DeepSeek:** use the provider API key (API billing or quota applies). Consumer chat subscriptions do not automatically include API access. AVYRA does not sign in to these consumer accounts.
 - **Managed keys:** operator configures provider keys in the backend root `.env`.
 - **BYOK:** add a personal provider key in **AI Settings**. The backend encrypts it with AES-256-GCM.
 - **Ollama:** connect a model served at a loopback URL such as `http://127.0.0.1:11434`.

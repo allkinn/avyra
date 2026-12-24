@@ -23,7 +23,14 @@ const AGENTS = [
 ] as const;
 
 const PROVIDER_ICON: Record<AIProvider, typeof Cloud> = {
-  openai: Cpu, anthropic: Activity, gemini: Cloud, ollama: Server, chatgpt: Sparkles,
+  openai: Cpu, anthropic: Activity, gemini: Cloud, deepseek: Cpu, ollama: Server, chatgpt: Sparkles,
+};
+
+const PROVIDER_KEY_URL: Partial<Record<AIProvider, string>> = {
+  openai: "https://platform.openai.com/api-keys",
+  anthropic: "https://console.anthropic.com/",
+  gemini: "https://aistudio.google.com/",
+  deepseek: "https://platform.deepseek.com/",
 };
 
 type AgentDraft = { strategy: "inherit" | "pinned"; connectionId: string; modelId: string; };
@@ -325,7 +332,7 @@ export function AISettingsPage({ onClose }: Props) {
                     {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <small>API key dikirim ke backend lokal dan disimpan dalam bentuk terenkripsi. Nilainya tidak ditampilkan kembali.</small>
+                <small>Gunakan API key dari platform provider; langganan aplikasi chat tidak otomatis mencakup API. Key disimpan terenkripsi di backend lokal. {PROVIDER_KEY_URL[provider] && <a href={PROVIDER_KEY_URL[provider]} target="_blank" rel="noopener noreferrer">Buka platform {selectedProvider?.display_name} ↗</a>}</small>
               </label> : null}
               {source === "local" ? <label className="ai-full-field">Ollama base URL
                 <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="http://127.0.0.1:11434" required />
@@ -433,7 +440,7 @@ export function AISettingsPage({ onClose }: Props) {
           <section className="ai-section">
             <div className="ai-section-title"><div><span>03 / PRIVACY & COST</span><h2>Privasi dan penggunaan</h2><p>Cloud tidak pernah dipakai diam-diam.</p></div></div>
             <div className="ai-policy-list">
-              <label className="ai-policy-row"><span><strong>Izinkan pemrosesan cloud</strong><small>Memungkinkan data dikirim ke ChatGPT, OpenAI, Anthropic, atau Gemini.</small></span>
+              <label className="ai-policy-row"><span><strong>Izinkan pemrosesan cloud</strong><small>Memungkinkan data dikirim ke ChatGPT, OpenAI, Anthropic, Gemini, atau DeepSeek.</small></span>
                 <input type="checkbox" checked={preferences?.cloud_allowed ?? false} onChange={(event) => void updatePreferences({ cloud_allowed: event.target.checked })} disabled={!preferences || saving || preferences.performance_mode === "local"} /></label>
               <label className="ai-policy-row"><span><strong>Minta konfirmasi setiap kali ke cloud</strong><small>Setiap permintaan cloud memerlukan persetujuan eksplisit.</small></span>
                 <input type="checkbox" checked={preferences?.ask_before_cloud ?? true} onChange={(event) => void updatePreferences({ ask_before_cloud: event.target.checked })} disabled={!preferences || saving} /></label>

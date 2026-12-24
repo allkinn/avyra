@@ -39,12 +39,12 @@ from backend.app.models.ai_gateway import (
 from backend.app.models.project import ResearchProject
 
 router = APIRouter(prefix="/ai", tags=["AI Gateway"])
-CLOUD_PROVIDERS = {"openai", "anthropic", "gemini"}
+CLOUD_PROVIDERS = {"openai", "anthropic", "gemini", "deepseek"}
 OWNER_ID = LOCAL_OWNER_ID
 
 
 class ConnectionCreate(BaseModel):
-    provider: str = Field(pattern="^(openai|anthropic|gemini|ollama)$")
+    provider: str = Field(pattern="^(openai|anthropic|gemini|deepseek|ollama)$")
     connection_type: str = Field(pattern="^(managed|byok|local)$")
     label: str | None = Field(default=None, max_length=120)
     api_key: str | None = Field(default=None, min_length=8, max_length=4096)
@@ -332,6 +332,8 @@ def test_connection(connection_id: str, db: Session = Depends(get_db)) -> dict:
         else:
             key = resolve_api_key(row)
             models = get_adapter(row.provider).list_models(key, row.base_url)
+            if not models and row.provider in CLOUD_PROVIDERS:
+                raise ProviderError("Koneksi berhasil, tetapi tidak ada model teks yang tersedia untuk API key ini. Periksa akses model dan billing provider.")
         saved = refresh_model_catalog(db, row, models)
         message = f"Koneksi berhasil. {len(models)} model terdeteksi."
         if is_chatgpt:
@@ -704,6 +706,10 @@ def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> di
         )
     )
     db.commit()
+    if result.finish_reason and result.finish_reason.lower() in {"max_tokens", "length", "model_context_window_exceeded", "content_filter", "safety", "refusal", "aborted", "insufficient_system_resource"}:
+        raise HTTPException(status_code=502, detail="Jawaban AI terpotong atau dihentikan provider. Draf lama tetap tersimpan; coba lagi atau pilih model lain.")
+    if not result.content.strip():
+        raise HTTPException(status_code=502, detail="Provider mengembalikan jawaban kosong. Coba lagi atau pilih model lain.")
     return {
         "content": result.content,
         "provider": result.provider,

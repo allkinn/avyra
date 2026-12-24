@@ -1,4 +1,4 @@
-export type AIProvider = "openai" | "anthropic" | "gemini" | "ollama" | "chatgpt";
+export type AIProvider = "openai" | "anthropic" | "gemini" | "deepseek" | "ollama" | "chatgpt";
 export type CredentialSource = "managed" | "byok" | "local" | "chatgpt";
 
 export interface AIProviderInfo {

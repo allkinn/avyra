@@ -12,7 +12,7 @@ def test_provider_registry_lists_supported_providers(client: TestClient):
     response = client.get("/api/v1/ai/providers")
     assert response.status_code == 200
     assert {item["provider"] for item in response.json()} == {
-        "openai", "anthropic", "gemini", "ollama"
+        "openai", "anthropic", "gemini", "deepseek", "ollama"
     }
 
 
