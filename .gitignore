@@ -23,6 +23,8 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+# Generated locally by npm; keep existing user copies out of Git status.
+frontend/package-lock.json
 npm-debug.log*
 
 # Local databases and SQLite sidecars

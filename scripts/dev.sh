@@ -22,7 +22,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 alembic -c backend/alembic.ini upgrade head
 
-npm --prefix frontend install
+npm --prefix frontend install --no-package-lock
 
 BACKEND_PID=""
 FRONTEND_PID=""

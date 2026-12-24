@@ -83,6 +83,8 @@ cp .env.example .env
 python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ~~~
 
+Keep personal configuration and keys in the root `.env`, not the tracked `.env.example`. The example is a template that may change when AVYRA is updated. If `.env` already exists, edit it directly instead of copying over it.
+
 Copy the printed value into `AVYRA_CREDENTIALS_MASTER_KEY` in the root `.env`. Keep the value backed up securely; saved BYOK keys cannot be decrypted if the master key is lost. Add optional operator-managed provider keys to the same file. Restart AVYRA after changing backend environment variables.
 
 Open **AI Settings** from the left sidebar to add a BYOK or managed connection, connect Ollama, test the connection, and discover available models.
