@@ -3,3 +3,4 @@
 .ai-alert.error a{color:#ffe1e5}
 .ai-chatgpt-progress{display:flex;align-items:center;gap:9px;padding:10px 26px;background:#102d29;color:#9de7d4;font-size:12px;border-bottom:1px solid #255047}
 @media(max-width:780px){.ai-connection-row{flex-wrap:wrap}.ai-connection-info{flex:1 1 150px}.ai-connection-row .chatgpt-login{order:2;flex:1 1 100%}}
+.ai-version-warning{display:flex;align-items:flex-start;gap:9px;margin:0 0 14px;padding:11px 13px;color:#f5d394;border:1px solid rgba(231,183,107,.3);border-radius:9px;background:rgba(231,183,107,.07);font-size:11px;line-height:1.55}.ai-version-warning svg{flex:none;margin-top:1px}

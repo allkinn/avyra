@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, GraduationCap, LoaderCircle, MessageCircle, Pencil, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Trash2, Wifi, WifiOff } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, UserRound, LoaderCircle, MessageCircle, Pencil, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Trash2, Wifi, WifiOff } from "lucide-react";
 import { ProposalStudio } from "./features/proposal/ProposalStudio";
 import { ProjectList, ProjectDialog, type ProjectAction } from "./ProjectList";
 import { api, request } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
+import { ProfileDialog, readProfileName } from "./features/profile/LocalProfile";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
 
 type View = "discovery" | "supervisor" | "proposal";
@@ -42,6 +43,8 @@ export default function App() {
   const [decision,setDecision]=useState<"changes_requested"|"approved">("changes_requested");
   const [error,setError]=useState("");
   const [showAISettings,setShowAISettings]=useState(false);
+  const [showProfile,setShowProfile]=useState(false);
+  const [profileName,setProfileName]=useState(readProfileName);
 
   const [action,setAction]=useState<ProjectAction|null>(null);
   const [useAI,setUseAI]=useState(false);
@@ -191,9 +194,12 @@ export default function App() {
       <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><svg viewBox="0 0 120 120" role="img" aria-label="AVYRA"><path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66"/><path d="M39 72h42" className="brand-crossbar"/><circle cx="60" cy="51" r="5.5"/></svg></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <div className="workspace-label">YOUR WORKSPACE</div>
       <ProjectList projects={projects} active={project?.id} disabled={busy||loading} select={select} edit={setAction}/>
-      <button type="button" className="settings-button" onClick={()=>setShowAISettings(true)}><Settings size={15}/><span>AI Settings</span></button>
-      <div className="sidebar-spacer"/>{project?<div className="sidebar-profile"><div className="profile-avatar"><GraduationCap size={17}/></div><div><strong>Fisika · Unhas</strong><small>{profile?.profile_version??"Academic profile"}</small></div></div>:null}
-      <div className="sidebar-footer">LOCAL WORKSPACE <span>·</span> PRIVATE BY DEFAULT</div>
+      <div className="sidebar-spacer"/>
+      <div className="sidebar-bottom">
+        <button type="button" className="settings-button" onClick={()=>setShowAISettings(true)}><Settings size={15}/><span>AI Settings</span></button>
+        <button type="button" className="sidebar-profile" onClick={()=>setShowProfile(true)} aria-label="Buka profil lokal" title="Buka profil lokal"><span className="profile-avatar">{profileName?profileName.charAt(0).toLocaleUpperCase("id-ID"):<UserRound size={17}/>}</span><span className="sidebar-profile-text"><strong>{profileName||"Profil lu"}</strong><small>{profileName?"Profil lokal":"Atur nama tampilan"}</small></span><ChevronRight className="sidebar-profile-chevron" size={15}/></button>
+        <div className="sidebar-footer">LOCAL WORKSPACE <span>·</span> PRIVATE BY DEFAULT</div>
+      </div>
     </aside>
     <main className="main-area">
       <header className="topbar"><div className="breadcrumb"><span>AVYRA</span><ChevronRight size={14}/><strong>{view==="discovery"?"Discovery":view==="supervisor"?"Pembimbing":"Proposal Studio"}</strong></div><div className="topbar-actions"><div className={"api-status "+(health?"connected":"disconnected")}>{health?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{health?"Local API connected":"API offline"}</span></div><button className="icon-button" type="button" onClick={()=>void load()} disabled={loading||busy} aria-label="Refresh"><RefreshCw size={15} className={loading?"spin":""}/></button></div></header>
@@ -260,5 +266,6 @@ export default function App() {
     </main>
     {action&&<ProjectDialog action={action} projects={projects} busy={busy} close={()=>setAction(null)} save={saveProject}/>}
     {showAISettings ? <AISettingsPage onClose={() => setShowAISettings(false)} /> : null}
+    {showProfile ? <ProfileDialog name={profileName} onClose={()=>setShowProfile(false)} onSave={setProfileName} /> : null}
   </div>;
 }

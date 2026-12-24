@@ -103,7 +103,7 @@ export function AISettingsPage({ onClose }: Props) {
   const defaultConnection = connections.find((item) => item.id === preferences?.default_connection_id);
   const defaultModels = useMemo(
     () => models.filter((item) => item.provider === defaultConnection?.provider && (item.provider!=="chatgpt" || item.connection_id===defaultConnection.id)),
-    [models, defaultConnection?.provider],
+    [models, defaultConnection?.provider, defaultConnection?.id],
   );
 
   async function completeChatGPT(id:string){
@@ -296,6 +296,7 @@ export function AISettingsPage({ onClose }: Props) {
               </div>
             </div>
             <ChatGPTLogin disabled={saving||loading} onComplete={id=>void completeChatGPT(id)} onError={setError} onCancel={()=>setNotice("Login ChatGPT dibatalkan.")}/>
+            {!loading && providers.length > 0 && !providers.some(item => item.provider === "deepseek") && <div className="ai-version-warning" role="status"><AlertCircle size={16}/><span>DeepSeek belum tersedia di backend yang sedang terhubung. Pastikan AVYRA sudah diperbarui, lalu hentikan dan jalankan ulang backend dan frontend.</span></div>}
             <div className="ai-provider-grid">
               {providers.map((item) => {
                 const Icon = PROVIDER_ICON[item.provider];
