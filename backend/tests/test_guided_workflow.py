@@ -4,6 +4,24 @@ def create_project(client):
     return response.json()
 
 
+def complete_discovery(client, project_id):
+    answers = [
+        "Sensor",
+        "Elektronika",
+        "Eksperimen",
+        "Laboratorium",
+        "Sekitar satu juta rupiah",
+        "Empat bulan",
+        "Tidak ingin melibatkan responden manusia",
+    ]
+    for answer in answers:
+        response = client.post(
+            f"/api/v1/projects/{project_id}/discovery/messages",
+            json={"content": answer},
+        )
+        assert response.status_code == 200
+
+
 def test_discovery_starts_as_chat_without_upload(client):
     project = create_project(client)
     response = client.get(f"/api/v1/projects/{project['id']}/discovery")
@@ -18,24 +36,10 @@ def test_discovery_starts_as_chat_without_upload(client):
 def test_discovery_persists_answers_and_moves_to_topic_stage(client):
     project = create_project(client)
     project_id = project["id"]
-    answers = [
-        "Sensor dan energi terbarukan",
-        "Python dan elektronika",
-        "Eksperimen",
-        "Laboratorium kampus",
-        "Sekitar satu juta rupiah",
-        "Empat bulan",
-        "Tidak ingin melibatkan responden manusia",
-    ]
-    for answer in answers:
-        response = client.post(
-            f"/api/v1/projects/{project_id}/discovery/messages",
-            json={"content": answer},
-        )
-        assert response.status_code == 200
+    complete_discovery(client, project_id)
 
-    state = response.json()
-    assert state["completed"] is True
+    data = client.get(f"/api/v1/projects/{project_id}/discovery").json()
+    assert data["completed"] is True
     project_after = client.get(f"/api/v1/projects/{project_id}").json()
     assert project_after["current_stage"] == "topic_exploration"
     assert len(project_after["student_context"]) == 7
@@ -44,20 +48,25 @@ def test_discovery_persists_answers_and_moves_to_topic_stage(client):
 def test_supervisor_revision_and_approval_loop(client):
     project = create_project(client)
     project_id = project["id"]
-    for answer in ["Sensor", "Elektronika", "Eksperimen", "Lab", "1 juta", "4 bulan", "No human subjects"]:
-        client.post(
-            f"/api/v1/projects/{project_id}/discovery/messages",
-            json={"content": answer},
-        )
+    complete_discovery(client, project_id)
 
     submitted = client.post(
         f"/api/v1/projects/{project_id}/submit-to-supervisor",
-        json={"topic_brief": "Pengembangan sistem sensor suhu berbasis serat optik untuk monitoring lingkungan."},
+        json={
+            "topic_brief": (
+                "Pengembangan sistem sensor suhu berbasis serat optik "
+                "untuk monitoring lingkungan."
+            )
+        },
     )
     assert submitted.status_code == 200
+
     review = client.post(
         f"/api/v1/projects/{project_id}/supervisor-reviews",
-        json={"feedback_text": "Perjelas variabel terukur dan pembanding.", "decision": "changes_requested"},
+        json={
+            "feedback_text": "Perjelas variabel terukur dan pembanding.",
+            "decision": "changes_requested",
+        },
     )
     assert review.status_code == 201
     round_one = review.json()
@@ -72,7 +81,10 @@ def test_supervisor_revision_and_approval_loop(client):
 
     approved = client.post(
         f"/api/v1/projects/{project_id}/supervisor-reviews",
-        json={"feedback_text": "Topik sudah disetujui.", "decision": "approved"},
+        json={
+            "feedback_text": "Topik sudah disetujui.",
+            "decision": "approved",
+        },
     )
     assert approved.status_code == 201
     assert approved.json()["round_number"] == 2
