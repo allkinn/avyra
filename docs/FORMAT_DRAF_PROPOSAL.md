@@ -1,0 +1,9 @@
+# Format draf proposal AVYRA
+
+Ekspor DOCX memakai ketentuan tipografi dari dokumen *Pedoman Tugas Akhir Mahasiswa Universitas Hasanuddin* (2023), khususnya hlm. cetak 42–44 dan 49–53: B5, margin 2,25 cm, Arial 10 pt, judul bab 11 pt tebal, spasi 1,15 untuk isi, dan nomor halaman di kanan atas yang disembunyikan pada halaman pertama tiap bab. Kutipan menggunakan sistem penulis–tahun; pedoman tidak menganjurkan catatan kaki untuk rujukan. Penanda sumber di editor diubah menjadi penulis–tahun pada DOCX dan daftar pustaka dibangun dari sumber yang dikutip. Informasi bibliografi berasal dari Crossref dan tetap perlu diperiksa terhadap artikel.
+
+Pedoman ini membahas tugas akhir, bukan template proposal Program Studi Sarjana Fisika. Struktur tiga bab dan sampul dalam AVYRA merupakan rancangan sementara, bukan klaim format resmi proposal. Identitas pada sampul serta informasi yang tidak tersedia diberi sorotan sebagai bagian yang dapat diedit. Lambang, ilustrasi, tabel, dan data penelitian tidak ditambahkan secara otomatis karena dokumen contoh proposal dan bahan gambar penelitian belum tersedia. Tambahkan ilustrasi dan tabel nyata sesuai kebutuhan, dengan keterangan gambar di bawah dan tabel di atas.
+
+Pedoman menyebut indentasi dengan ukuran yang tidak konsisten: ketukan kelima dan 1,25 mm. AVYRA sementara menggunakan 1,25 cm untuk paragraf setelah paragraf pertama dalam subbab; konfirmasi ukuran dan ketentuan lainnya kepada program studi. Font Arial diatur dalam DOCX, tetapi tampilan akhir bergantung pada ketersediaan font di perangkat pembuka.
+
+AI hanya menerima metadata dan abstrak yang tersedia, bukan otomatis membaca artikel penuh. Contoh yang ditandai tidak boleh dianggap sebagai fakta hasil penelitian; periksa sumber, rincian metode, keselamatan, dan seluruh klaim sebelum digunakan.

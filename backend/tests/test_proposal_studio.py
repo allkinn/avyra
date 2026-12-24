@@ -88,7 +88,7 @@ def test_cloud_consent_and_export(client, monkeypatch):
     result=client.get(url+'/export.docx')
     assert result.status_code==200
     text='\n'.join(p.text for p in Document(io.BytesIO(result.content)).paragraphs)
-    assert 'Latar [S1]' in text and '10.1234/a' in text
+    assert 'Latar (' in text and '10.1234/a' in text
 
 
 def test_source_markers_remain_stable_across_searches(client, monkeypatch):

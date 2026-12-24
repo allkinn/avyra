@@ -118,7 +118,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     </label>)}</div>
     <p className="proposal-source-count">{data.selected_dois.length} dari 15 sumber dipilih.</p>
     <h3>2. Susun dan simpan draf</h3>
-    <p>Pilih sumber, atur model di AI Settings, lalu buat draf. Penanda [S1] dan seterusnya merujuk pada daftar di atas. Periksa semua klaim dan sitasi.</p>
+    <p>Pilih sumber, atur model di AI Settings, lalu buat draf. Penanda [S1] dan seterusnya merujuk pada daftar di atas. Periksa semua klaim dan sitasi. DOCX memakai pedoman tugas akhir sebagai acuan sementara; format khusus proposal prodi perlu dikonfirmasi.</p>
     <div className="proposal-actions">
       <button type="button" disabled={busy||stale||!data.selected_dois.length} onClick={()=>{
         if(contentExists&&!window.confirm("Buat ulang ketiga bab? Draf yang terlihat akan diganti jika AI berhasil."))return;
@@ -138,7 +138,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
       {(Object.keys(labels) as (keyof Sections)[]).filter(k=>!sections[k].trim()).map(k=><li key={k}>{labels[k]} masih kosong.</li>)}
       {contentExists&&!cited.length&&<li>Belum ada penanda sitasi sumber seperti [S1] di draf.</li>}
       {unknown.length>0&&<li>Penanda {unknown.map(n=>`[S${n}]`).join(", ")} tidak ada dalam daftar sumber.</li>}
-      {/\[PERLU (?:VERIFIKASI|DATA)\]/i.test(combined)&&<li>Ada bagian yang ditandai perlu data atau verifikasi.</li>}
+      {(/\[Contoh:[^\]]*\]/i.test(combined)||/\[PERLU (?:VERIFIKASI|DATA)/i.test(combined))&&<li>Ada bagian contoh yang perlu lu lengkapi atau sesuaikan.</li>}
       <li>Periksa isi artikel, kecocokan sitasi, dan kesesuaian pedoman prodi secara manual.</li>
     </ul>
     <h3>Catatan review AI</h3><p>Review memakai draf yang sudah disimpan. Model dapat keliru dan tidak membaca teks lengkap artikel.</p>
