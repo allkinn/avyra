@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Activity, Check, CheckCircle2, Cloud, Cpu, Eye, EyeOff, KeyRound,
+  Activity, Check, CheckCircle2, Cloud, Cpu, Eye, EyeOff,
   LoaderCircle, LockKeyhole, Plus, RefreshCw, Server, ShieldCheck,
   Trash2, Wifi, WifiOff, X,
 } from "lucide-react";
 import { aiSettingsApi } from "./api";
-import type { AIConnection, AIAssignment, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
+import type { AIConnection, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
 import "./ai-settings.css";
 
 interface Props { onClose: () => void; }
@@ -32,7 +32,6 @@ export function AISettingsPage({ onClose }: Props) {
   const [connections, setConnections] = useState<AIConnection[]>([]);
   const [models, setModels] = useState<AIModel[]>([]);
   const [preferences, setPreferences] = useState<AIPreferences | null>(null);
-  const [assignments, setAssignments] = useState<AIAssignment[]>([]);
   const [usage, setUsage] = useState<AIUsageSummary | null>(null);
   const [ollamaAvailable, setOllamaAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -70,7 +69,6 @@ export function AISettingsPage({ onClose }: Props) {
       setConnections(connectionRows);
       setModels(modelRows);
       setPreferences(prefs);
-      setAssignments(assignmentRows);
       setUsage(results[5] as AIUsageSummary);
       setOllamaAvailable((results[6] as { available: boolean }).available);
       const drafts: Record<string, AgentDraft> = {};
@@ -107,13 +105,10 @@ export function AISettingsPage({ onClose }: Props) {
       setSource("local");
       setBaseUrl("http://127.0.0.1:11434");
     } else {
-      setSource(selectedProviderFor(value) ? "byok" : "byok");
+      setSource("byok");
     }
   }
 
-  function selectedProviderFor(value: AIProvider) {
-    return providers.find((item) => item.provider === value);
-  }
 
   async function addConnection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -225,7 +220,6 @@ export function AISettingsPage({ onClose }: Props) {
         quality_profile: "balanced",
       });
       setNotice("Assignment untuk " + (AGENTS.find((item) => item[0] === agentKey)?.[1] ?? agentKey) + " disimpan.");
-      setAssignments(await aiSettingsApi.assignments());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Penugasan model tidak berhasil disimpan.");
     } finally {
@@ -353,7 +347,6 @@ export function AISettingsPage({ onClose }: Props) {
             <form className="ai-default-form" onSubmit={saveDefault}>
               <label>Default connection
                 <select value={preferences?.default_connection_id ?? ""} onChange={(event) => {
-                  const conn = connections.find((item) => item.id === event.target.value);
                   setPreferences((current) => current ? { ...current, default_connection_id: event.target.value || null, default_model_id: null } : current);
                 }} disabled={!preferences}>
                   <option value="">Pilih koneksi</option>
