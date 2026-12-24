@@ -86,6 +86,26 @@ Backend configuration is read from the root .env file:
 
 Do not put LLM secrets in frontend/.env. Vite variables prefixed with VITE_ are visible to the browser. Provider keys belong only in the backend root .env.
 
+### AI Gateway setup
+
+Copy the root environment template and generate a master key for BYOK encryption:
+
+~~~bash
+cp .env.example .env
+python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+~~~
+
+Paste the generated value into `AVYRA_CREDENTIALS_MASTER_KEY` in the root `.env`. Never commit or share this value. Back it up in a secure password manager or secret store; losing it makes existing BYOK keys unreadable.
+
+Optional operator-managed keys use `AVYRA_OPENAI_API_KEY`, `AVYRA_ANTHROPIC_API_KEY`, and `AVYRA_GEMINI_API_KEY`. These are backend-only. Restart the backend after changing the root `.env`.
+
+Ollama must be running locally. The local MVP only accepts loopback URLs (`localhost`, `127.0.0.1`, or `::1`). It does not require an API key.
+
+Use **AI Settings** in the application sidebar to add/test connections and discover models. Cloud generation is disabled by default. Enabling cloud processing is a separate user decision; each cloud request requires confirmation while the confirmation policy is on.
+
+The current owner scope is the local installation (`owner_id=local`). It is not per-student credential isolation. Do not expose the current local API to the public internet.
+
+
 ## 7. First API endpoints
 
 - GET /api/v1/health — API and database connectivity.
