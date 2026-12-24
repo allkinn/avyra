@@ -1,80 +1,27 @@
 # AVYRA REST API Contract — v1
 
-Base URL: http://127.0.0.1:8000/api/v1
+Base URL: http://127.0.0.1:8000/api/v1. Local single-user development API; no authentication yet.
 
-The API is intended for the local React frontend. JSON request and response bodies use UTF-8. Dates are ISO 8601 strings. The initial development API is local-only and has no user authentication.
+## Existing endpoints
+- GET /health
+- GET /academic-profiles
+- GET /academic-profiles/{profile_id}
+- POST /projects — create project; title defaults to Riset Baru.
+- GET /projects
+- GET /projects/{project_id}
+- PATCH /projects/{project_id} — update title, description, topic brief, student context.
 
-## System
+## Guided discovery
+- GET /projects/{project_id}/discovery — read saved conversation; creates first assistant prompt if missing.
+- POST /projects/{project_id}/discovery/messages — save a student answer and return the next guided question.
 
-### GET /health
+Fields captured: interests, skills, method preference, facilities/access, budget, timeline, constraints. Current implementation is deterministic and does not yet perform LLM interpretation or topic recommendation.
 
-Returns service and database readiness.
+## Supervisor loop
+- POST /projects/{project_id}/submit-to-supervisor — save topic brief; set awaiting_supervisor.
+- GET /projects/{project_id}/supervisor-reviews — list review rounds.
+- POST /projects/{project_id}/supervisor-reviews — record supervisor feedback and student-reported decision changes_requested or approved.
+- POST /projects/{project_id}/supervisor-reviews/{review_id}/resubmit — record revision summary and return to awaiting_supervisor.
+- POST /projects/{project_id}/start-proposal — unlock only after recorded approval.
 
-Example response:
-
-~~~json
-{
-  "status": "ok",
-  "service": "avyra-api",
-  "version": "0.2.0",
-  "database": "connected"
-}
-~~~
-
-## Academic profiles
-
-### GET /academic-profiles
-
-Returns summary records for profiles available in the configured profiles directory.
-
-### GET /academic-profiles/{profile_id}
-
-Returns the complete JSON profile, including provenance, discipline criteria, institution mapping, and open questions. A 404 is returned if the ID is unknown.
-
-The Fisika Elektronika dan Instrumentasi profile is a draft baseline for Program Studi Sarjana Fisika, FMIPA, Universitas Hasanuddin. Its proposal template status remains pending; the frontend must not present it as an officially approved department profile.
-
-## Research projects
-
-### POST /projects
-
-Creates a local research project.
-
-Request:
-
-~~~json
-{
-  "title": "Karakterisasi sensor suhu",
-  "academic_profile_id": "fisika-elektronika-instrumentasi",
-  "student_context": {
-    "interest": "sensor dan instrumentasi"
-  }
-}
-~~~
-
-All fields are optional; defaults are a project named Riset Baru, the pilot academic profile, and an empty context. The new project starts at stage discovery with active status.
-
-Returns 201 and the saved project record.
-
-### GET /projects
-
-Lists projects ordered by most recently updated. Supports limit (1–100) and offset (0 or greater).
-
-### GET /projects/{project_id}
-
-Returns the saved project or 404.
-
-### PATCH /projects/{project_id}
-
-Updates title, description, or student_context. Workflow stage and status are not directly mutable through this general patch endpoint; they will be controlled by workflow commands in a later implementation phase.
-
-## Error shape
-
-FastAPI validation errors use its standard 422 response. Application errors use the FastAPI detail field.
-
-## Compatibility and versioning
-
-- All routes are under /api/v1.
-- Additive response fields should be preferred.
-- Breaking changes require a new API version or a documented compatibility window.
-- API schemas are validated by Pydantic.
-- The OpenAPI schema served by /openapi.json is the executable contract.
+The application records what the student reports from a real consultation. It does not contact the supervisor or independently verify approval. Local project, conversation, and review data is stored in data/avyra.db; data/litreview.db is untouched.

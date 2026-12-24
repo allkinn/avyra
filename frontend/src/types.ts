@@ -1,29 +1,6 @@
-export interface ApiHealth {
-  status: string;
-  service: string;
-  version: string;
-  database: string;
-}
-
-export interface AcademicProfileSummary {
-  profile_id: string;
-  display_name: string;
-  profile_version: string;
-  profile_status: string;
-  institution: string | null;
-  faculty: string | null;
-  formal_program_name: string | null;
-  profile_scope: string | null;
-}
-
-export interface ResearchProject {
-  id: string;
-  title: string;
-  academic_profile_id: string;
-  current_stage: string;
-  status: string;
-  description: string | null;
-  student_context: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+export interface ApiHealth { status: string; service: string; version: string; database: string; }
+export interface AcademicProfileSummary { profile_id: string; display_name: string; profile_version: string; profile_status: string; institution: string | null; faculty: string | null; formal_program_name: string | null; profile_scope: string | null; }
+export interface ResearchProject { id: string; title: string; academic_profile_id: string; current_stage: string; status: string; description: string | null; topic_brief: string | null; student_context: Record<string, unknown>; created_at: string; updated_at: string; }
+export interface DiscoveryMessage { id: string; role: "assistant" | "user"; content: string; discovery_field: string | null; created_at: string; }
+export interface DiscoveryState { project_id: string; completed: boolean; current_field: string | null; next_question: string | null; messages: DiscoveryMessage[]; student_context: Record<string, unknown>; }
+export interface SupervisorReview { id: string; round_number: number; feedback_text: string; decision: "changes_requested" | "approved"; status: string; revision_summary: string | null; created_at: string; resubmitted_at: string | null; }
