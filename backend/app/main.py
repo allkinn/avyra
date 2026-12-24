@@ -2,12 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.v1.router import api_router
-from backend.app.core.config import API_TITLE, API_V1_PREFIX, CORS_ORIGINS, API_VERSION
+from backend.app.core.config import API_TITLE, API_V1_PREFIX, API_VERSION, CORS_ORIGINS
 
 app = FastAPI(
     title=API_TITLE,
     version=API_VERSION,
-    description="Local-first research workspace and academic workflow API for AVYRA.",
+    description="Local-first research workspace and AI Gateway API for AVYRA.",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -16,7 +16,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
 )
 
