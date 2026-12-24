@@ -1,5 +1,5 @@
-export type AIProvider = "openai" | "anthropic" | "gemini" | "ollama";
-export type CredentialSource = "managed" | "byok" | "local";
+export type AIProvider = "openai" | "anthropic" | "gemini" | "ollama" | "chatgpt";
+export type CredentialSource = "managed" | "byok" | "local" | "chatgpt";
 
 export interface AIProviderInfo {
   provider: AIProvider;
@@ -25,6 +25,7 @@ export interface AIConnection {
 }
 
 export interface AIModel {
+  connection_id?: string;
   provider: AIProvider;
   model_id: string;
   display_name: string;

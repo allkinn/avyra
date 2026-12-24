@@ -43,6 +43,10 @@ export interface ConnectionTestResult {
 }
 
 export const aiSettingsApi = {
+  startChatGPT: (connection_id?:string) => request<{attempt_id:string;authorize_url:string}>("/ai/chatgpt/start", {method:"POST",body:JSON.stringify({connection_id:connection_id||null})}),
+  chatGPTAttempt: (id:string) => request<{status:string;message:string;connection_id:string|null}>("/ai/chatgpt/attempts/"+encodeURIComponent(id)),
+  cancelChatGPT: (id:string) => request<{cancelled:boolean}>("/ai/chatgpt/attempts/"+encodeURIComponent(id),{method:"DELETE"}),
+  signOutChatGPT: (id:string) => request<{revoked:boolean}>("/ai/chatgpt/connections/"+encodeURIComponent(id)+"/signout",{method:"POST"}),
   providers: () => request<AIProviderInfo[]>("/ai/providers"),
   connections: () => request<AIConnection[]>("/ai/connections"),
   createConnection: (payload: {

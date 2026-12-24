@@ -23,6 +23,8 @@ dependencies = [
   "python-docx>=1.1,<2",
   "openpyxl>=3.1,<4",
   "python-dotenv>=1.0,<2",
+  "PyJWT[crypto]>=2.10,<3",
+  "filelock>=3.16,<4",
 ]
 
 [project.optional-dependencies]

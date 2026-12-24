@@ -77,6 +77,9 @@ def resolve_target(db: Session, *, owner_id: str, agent_key: str, requested_conn
 
 def generate(db: Session, *, request: GenerationRequest, connection: AIProviderConnection) -> GenerationResult:
     try:
+        if connection.provider == "chatgpt" and connection.connection_type == "chatgpt":
+            from backend.app.ai.chatgpt_plan import generate as generate_chatgpt
+            return generate_chatgpt(connection.id, request)
         return get_adapter(connection.provider).generate(resolve_api_key(connection), request, connection.base_url)
     except (CredentialResolverError, ProviderError):
         raise

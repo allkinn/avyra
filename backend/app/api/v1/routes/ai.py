@@ -4,9 +4,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from backend.app.ai.credentials import CredentialResolverError, resolve_api_key
@@ -69,6 +69,82 @@ class ConnectionRead(BaseModel):
     last_test_message: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class ChatGPTStart(BaseModel):
+    connection_id: str | None = Field(default=None, max_length=32)
+
+
+@router.post("/chatgpt/start")
+def start_chatgpt_signin(payload: ChatGPTStart, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
+    from backend.app.ai import chatgpt_signin
+    try:
+        chatgpt_signin.require_local(request)
+        if payload.connection_id:
+            row = db.get(AIProviderConnection, payload.connection_id)
+            if row is None or row.owner_id != OWNER_ID or row.provider != "chatgpt":
+                raise HTTPException(status_code=404, detail="Koneksi ChatGPT tidak ditemukan.")
+        response.headers["Cache-Control"] = "no-store"
+        return chatgpt_signin.start(payload.connection_id)
+    except ProviderError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/chatgpt/attempts/{attempt_id}")
+def get_chatgpt_attempt(attempt_id: str, request: Request, response: Response) -> dict:
+    from backend.app.ai import chatgpt_signin
+    try:
+        chatgpt_signin.require_local(request)
+        result = chatgpt_signin.status(attempt_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Proses login tidak ditemukan.")
+        response.headers["Cache-Control"] = "no-store"
+        return result
+    except ProviderError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.delete("/chatgpt/attempts/{attempt_id}")
+def cancel_chatgpt_attempt(attempt_id: str, request: Request) -> dict:
+    from backend.app.ai import chatgpt_signin
+    try:
+        chatgpt_signin.require_local(request)
+        return {"cancelled": chatgpt_signin.cancel(attempt_id)}
+    except ProviderError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.post("/chatgpt/connections/{connection_id}/signout")
+def signout_chatgpt(connection_id: str, request: Request, db: Session = Depends(get_db)) -> dict:
+    from backend.app.ai import chatgpt_plan, chatgpt_signin
+    try:
+        chatgpt_signin.require_local(request)
+        row = db.get(AIProviderConnection, connection_id)
+        if row is None or row.owner_id != OWNER_ID or row.provider != "chatgpt":
+            raise HTTPException(status_code=404, detail="Koneksi ChatGPT tidak ditemukan.")
+        chatgpt_signin.begin_account_removal(connection_id)
+        try:
+            revoked = chatgpt_plan.sign_out(connection_id)
+            row.connection_status = "signed_out"
+            row.last_test_message = "Akun keluar. Hubungkan kembali untuk memakai paket ChatGPT."
+            preferences = db.get(AIPreference, OWNER_ID)
+            if preferences and preferences.default_connection_id == connection_id:
+                preferences.default_connection_id = None
+                preferences.default_model_id = None
+            assignments = db.scalars(select(AIAgentAssignment).where(
+                AIAgentAssignment.owner_id == OWNER_ID,
+                AIAgentAssignment.provider_connection_id == connection_id,
+            )).all()
+            for assignment in assignments:
+                assignment.selection_strategy = "inherit"
+                assignment.provider_connection_id = None
+                assignment.model_id = None
+            db.commit()
+            return {"revoked": revoked}
+        finally:
+            chatgpt_signin.end_account_removal(connection_id)
+    except ProviderError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 class PreferencesPatch(BaseModel):
@@ -248,15 +324,31 @@ def test_connection(connection_id: str, db: Session = Depends(get_db)) -> dict:
     row = db.get(AIProviderConnection, connection_id)
     if row is None or row.owner_id != OWNER_ID:
         raise HTTPException(status_code=404, detail="Koneksi AI tidak ditemukan.")
+    is_chatgpt = row.provider == "chatgpt" and row.connection_type == "chatgpt"
     try:
-        key = resolve_api_key(row)
-        models = get_adapter(row.provider).list_models(key, row.base_url)
-        row.connection_status = "connected"
-        row.last_test_message = f"Koneksi berhasil. {len(models)} model terdeteksi."
-        row.last_tested_at = datetime.now(timezone.utc)
+        if is_chatgpt:
+            from backend.app.ai.chatgpt_plan import list_models as list_chatgpt_models
+            models = list_chatgpt_models(row.id)
+        else:
+            key = resolve_api_key(row)
+            models = get_adapter(row.provider).list_models(key, row.base_url)
         saved = refresh_model_catalog(db, row, models)
-        db.add(row)
+        message = f"Koneksi berhasil. {len(models)} model terdeteksi."
+        if is_chatgpt:
+            result = db.execute(update(AIProviderConnection).where(
+                AIProviderConnection.id == connection_id,
+                AIProviderConnection.connection_status != "signed_out",
+            ).values(connection_status="connected", last_test_message=message, last_tested_at=datetime.now(timezone.utc)))
+            if result.rowcount != 1:
+                db.rollback()
+                raise HTTPException(status_code=409, detail="Akun ChatGPT telah keluar. Hubungkan kembali.")
+        else:
+            row.connection_status = "connected"
+            row.last_test_message = message
+            row.last_tested_at = datetime.now(timezone.utc)
+            db.add(row)
         db.commit()
+        db.refresh(row)
         return {
             "connection": _connection_read(row),
             "models": [
@@ -272,11 +364,12 @@ def test_connection(connection_id: str, db: Session = Depends(get_db)) -> dict:
             ],
         }
     except (CredentialResolverError, ProviderError) as exc:
-        row.connection_status = "error"
-        row.last_test_message = str(exc)[:240]
-        row.last_tested_at = datetime.now(timezone.utc)
-        db.add(row)
-        db.commit()
+        if not is_chatgpt:
+            row.connection_status = "error"
+            row.last_test_message = str(exc)[:240]
+            row.last_tested_at = datetime.now(timezone.utc)
+            db.add(row)
+            db.commit()
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
@@ -285,22 +378,38 @@ def delete_connection(connection_id: str, db: Session = Depends(get_db)) -> None
     row = db.get(AIProviderConnection, connection_id)
     if row is None or row.owner_id != OWNER_ID:
         raise HTTPException(status_code=404, detail="Koneksi AI tidak ditemukan.")
-    prefs = get_or_create_preferences(db, OWNER_ID)
-    if prefs.default_connection_id == connection_id:
-        prefs.default_connection_id = None
-        prefs.default_model_id = None
-    assignments = db.scalars(
-        select(AIAgentAssignment).where(
-            AIAgentAssignment.owner_id == OWNER_ID,
-            AIAgentAssignment.provider_connection_id == connection_id,
-        )
-    ).all()
-    for assignment in assignments:
-        assignment.selection_strategy = "inherit"
-        assignment.provider_connection_id = None
-        assignment.model_id = None
-    db.delete(row)
-    db.commit()
+    is_chatgpt = row.provider == "chatgpt"
+    if is_chatgpt:
+        if row.connection_status != "signed_out":
+            raise HTTPException(status_code=409, detail="Keluar dari akun ChatGPT sebelum menghapus koneksi.")
+        from backend.app.ai import chatgpt_signin
+        try:
+            chatgpt_signin.begin_account_removal(connection_id)
+        except ProviderError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    try:
+        prefs = get_or_create_preferences(db, OWNER_ID)
+        if prefs.default_connection_id == connection_id:
+            prefs.default_connection_id = None
+            prefs.default_model_id = None
+        assignments = db.scalars(
+            select(AIAgentAssignment).where(
+                AIAgentAssignment.owner_id == OWNER_ID,
+                AIAgentAssignment.provider_connection_id == connection_id,
+            )
+        ).all()
+        for assignment in assignments:
+            assignment.selection_strategy = "inherit"
+            assignment.provider_connection_id = None
+            assignment.model_id = None
+        db.delete(row)
+        db.commit()
+        if is_chatgpt:
+            from backend.app.ai.chatgpt_plan import remove_profile
+            remove_profile(connection_id)
+    finally:
+        if is_chatgpt:
+            chatgpt_signin.end_account_removal(connection_id)
 
 
 @router.get("/models")
@@ -312,7 +421,7 @@ def list_models(
     if provider:
         query = query.where(AIModelCatalog.provider == provider)
     rows = db.scalars(query.order_by(AIModelCatalog.provider, AIModelCatalog.display_name)).all()
-    return [
+    result = [
         {
             "provider": row.provider,
             "model_id": row.model_id,
@@ -322,8 +431,21 @@ def list_models(
             "max_output_tokens": row.max_output_tokens,
             "availability_status": row.availability_status,
         }
-        for row in rows
+        for row in rows if row.provider != "chatgpt"
     ]
+    if provider in (None, "chatgpt"):
+        from backend.app.ai.chatgpt_plan import load_profile
+        connections = db.scalars(select(AIProviderConnection).where(AIProviderConnection.owner_id == OWNER_ID, AIProviderConnection.provider == "chatgpt")).all()
+        for conn in connections:
+            try:
+                allowed = set(load_profile(conn.id).get("model_ids", []))
+            except ProviderError:
+                continue
+            result.extend({"provider": row.provider, "model_id": row.model_id, "display_name": row.display_name,
+                "capabilities": row.capabilities, "context_window": row.context_window,
+                "max_output_tokens": row.max_output_tokens, "availability_status": row.availability_status,
+                "connection_id": conn.id} for row in rows if row.provider == "chatgpt" and row.model_id in allowed)
+    return result
 
 
 @router.get("/preferences", response_model=PreferencesRead)
@@ -346,6 +468,13 @@ def patch_preferences(payload: PreferencesPatch, db: Session = Depends(get_db)) 
         if connection is None or connection.owner_id != OWNER_ID:
             raise HTTPException(status_code=422, detail="Koneksi default tidak valid.")
         if model_id is not None:
+            if connection.provider == "chatgpt":
+                from backend.app.ai.chatgpt_plan import load_profile
+                try:
+                    if model_id not in load_profile(connection.id).get("model_ids", []):
+                        raise HTTPException(status_code=422, detail="Model belum ditemukan untuk akun ChatGPT ini. Tes koneksi terlebih dahulu.")
+                except ProviderError as exc:
+                    raise HTTPException(status_code=409, detail=str(exc)) from exc
             found = db.scalar(
                 select(AIModelCatalog.id).where(
                     AIModelCatalog.provider == connection.provider,
@@ -397,6 +526,13 @@ def update_assignment(
         connection = db.get(AIProviderConnection, payload.provider_connection_id)
         if connection is None or connection.owner_id != OWNER_ID:
             raise HTTPException(status_code=422, detail="Koneksi agent tidak valid.")
+        if connection.provider == "chatgpt":
+            from backend.app.ai.chatgpt_plan import load_profile
+            try:
+                if payload.model_id not in load_profile(connection.id).get("model_ids", []):
+                    raise HTTPException(status_code=422, detail="Model belum ditemukan untuk akun ChatGPT ini.")
+            except ProviderError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
         found = db.scalar(
             select(AIModelCatalog.id).where(
                 AIModelCatalog.provider == connection.provider,
@@ -508,7 +644,7 @@ def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> di
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     prefs = get_or_create_preferences(db, OWNER_ID)
-    is_cloud = connection.connection_type in {"managed", "byok"}
+    is_cloud = connection.connection_type in {"managed", "byok", "chatgpt"}
     if prefs.performance_mode == "local" and is_cloud:
         raise HTTPException(status_code=403, detail="Mode Local Only tidak mengizinkan provider cloud.")
     if is_cloud and not prefs.cloud_allowed:

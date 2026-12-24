@@ -98,7 +98,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     {(pending||error||notice)&&<div className={"proposal-toast "+(error?"is-error":notice?"is-success":"is-loading")} role={error?"alert":"status"} aria-live={error?"assertive":"polite"}>
       {error?<AlertCircle size={19}/>:notice?<CheckCircle2 size={19}/>:<LoaderCircle size={19} className="spin"/>}
       <div><strong>{error?"Belum berhasil":notice?"Selesai":"Sedang diproses"}</strong><span>{error||notice||(pending&&progress[pending])}</span>
-        {error&&/AI Settings|model default|koneksi AI|Ollama/i.test(error)&&<button type="button" className="proposal-toast-settings" onClick={onOpenSettings}>Buka AI Settings</button>}
+        {error&&/Batas penggunaan ChatGPT/i.test(error)?<a className="proposal-toast-settings" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Kelola penggunaan ChatGPT</a>:error&&/AI Settings|model default|koneksi AI|Ollama/i.test(error)&&<button type="button" className="proposal-toast-settings" onClick={onOpenSettings}>Buka AI Settings</button>}
       </div>
       {!pending&&<button type="button" className="proposal-toast-close" aria-label="Tutup notifikasi" onClick={()=>{setError("");setNotice("");}}><X size={16}/></button>}
     </div>}

@@ -19,3 +19,4 @@
 .proposal-editor .proposal-source-hint,.proposal-editor .proposal-source-count{margin:8px 0;color:#94adae;font-size:12px}
 @media(max-width:780px){.proposal-toast{right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.proposal-toast .spin{animation:none}}
+.proposal-toast .proposal-toast-settings{display:inline-flex;text-decoration:none;border:1px solid #ca8792;border-radius:8px;color:#ffe1e5}

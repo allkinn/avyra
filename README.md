@@ -57,8 +57,9 @@ Open http://127.0.0.1:5173. API docs: http://127.0.0.1:8000/docs.
 
 ## AI Gateway
 
-AVYRA includes a local AI Gateway for OpenAI, Anthropic, Google Gemini, and Ollama.
+AVYRA includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropic, Google Gemini, and Ollama.
 
+- **ChatGPT plan:** local installations can authorize an eligible ChatGPT account through the official Sign in with ChatGPT flow.
 - **Managed keys:** operator configures provider keys in the backend root `.env`.
 - **BYOK:** add a personal provider key in **AI Settings**. The backend encrypts it with AES-256-GCM.
 - **Ollama:** connect a model served at a loopback URL such as `http://127.0.0.1:11434`.
@@ -66,7 +67,15 @@ AVYRA includes a local AI Gateway for OpenAI, Anthropic, Google Gemini, and Olla
 - **Advanced Mode:** pin a separate connection/model for each research agent.
 - **Privacy:** cloud use is disabled by default. Enable cloud processing in AI Settings and confirm each cloud transfer while confirmation is enabled.
 
-### First-time AI setup
+### Use a ChatGPT plan in the local app
+
+Open **AI Settings**, choose **Continue with ChatGPT**, and complete sign-in and plan-usage permission in the browser. AVYRA tests the connection and loads the account’s available models. Choose the ChatGPT connection and model under **Default connection** and **Default model**, save them, and enable cloud processing. Individual cloud requests still require confirmation when that setting is enabled. The ChatGPT plan has its own account eligibility and usage limits. A successful sign-in does not guarantee access to any particular model. Manage usage in ChatGPT settings.
+
+The ChatGPT flow is limited to the local single-user runtime and does not require an API key or `AVYRA_CREDENTIALS_MASTER_KEY`. It stores OAuth tokens in `data/chatgpt-credentials/` (or the configured `AVYRA_DATA_DIR`), with owner-only directory and file permissions on Unix. These files contain sensitive credentials and are not encrypted by the BYOK master key. Do not share or commit them. Signing out attempts to revoke the refresh token, clears the local tokens, and removes this connection from default and pinned model selections. AVYRA reports if remote revocation cannot be confirmed. Reconnecting a saved account retains its registration and verifies that the identity matches.
+
+ChatGPT plan requests use the official Responses API streaming contract with `store=false`. The plan preview does not support `max_output_tokens` or temperature, so those per-request settings are not applied to ChatGPT plan connections. AVYRA collects the stream before returning a response to its UI. The separate OpenAI API-key connection continues to use API billing. Commercial or remotely hosted versions require separate eligibility and security review.
+
+### First-time API-key setup
 
 ~~~bash
 cp .env.example .env
@@ -77,7 +86,7 @@ Copy the printed value into `AVYRA_CREDENTIALS_MASTER_KEY` in the root `.env`. K
 
 Open **AI Settings** from the left sidebar to add a BYOK or managed connection, connect Ollama, test the connection, and discover available models.
 
-**Important MVP boundaries:** this release is local and single-user, without account authentication. BYOK credentials belong to the local installation, not separate student accounts. The generation endpoint is non-streaming text; streaming, tool execution, multimodal PDF/image input, autonomous benchmark-based model routing, pricing snapshots, and hard budget enforcement are later work. Never deploy this local API publicly as a multi-user service before authentication, tenant isolation, and cloud secret management are implemented.
+**Important MVP boundaries:** this release is local and single-user, without account authentication. BYOK credentials belong to the local installation, not separate student accounts. The UI generation endpoint returns completed text; live output streaming, tool execution, multimodal PDF/image input, autonomous benchmark-based model routing, pricing snapshots, and hard budget enforcement are later work. Never deploy this local API publicly as a multi-user service before authentication, tenant isolation, and cloud secret management are implemented.
 
 ## Academic references
 - [Unhas final-project guide](docs/UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md)
@@ -86,4 +95,4 @@ Open **AI Settings** from the left sidebar to add a BYOK or managed connection, 
 - [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [Product vision](docs/PRODUCT_VISION.md)
 
-Project data remains local by default. Provider credentials stay in the backend environment, never browser variables. The first release is single-user local development without authentication. Uploads are optional for later stages, never an entry requirement.
+Project data remains local by default. Cloud processing sends approved request content to the chosen provider. BYOK credentials are stored encrypted by the backend, while ChatGPT plan credentials are kept in owner-only local files, never browser variables. The first release is single-user local development without authentication. Uploads are optional for later stages, never an entry requirement.

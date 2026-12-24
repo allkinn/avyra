@@ -198,7 +198,7 @@ export default function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumb"><span>AVYRA</span><ChevronRight size={14}/><strong>{view==="discovery"?"Discovery":view==="supervisor"?"Pembimbing":"Proposal Studio"}</strong></div><div className="topbar-actions"><div className={"api-status "+(health?"connected":"disconnected")}>{health?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{health?"Local API connected":"API offline"}</span></div><button className="icon-button" type="button" onClick={()=>void load()} disabled={loading||busy} aria-label="Refresh"><RefreshCw size={15} className={loading?"spin":""}/></button></div></header>
       <div className="content-wrap">
-        {error?<div className="error-banner" role="alert">{error}<button type="button" onClick={()=>setError("")}>Tutup</button></div>:null}
+        {error?<div className="error-banner" role="alert"><span>{error}{/Batas penggunaan ChatGPT/i.test(error)&&<> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Kelola penggunaan</a></>}</span><button type="button" onClick={()=>setError("")}>Tutup</button></div>:null}
         {!project?<section className="first-visit">
           <div className="welcome-orbit"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Sparkles size={30}/></div></div>
           <div className="eyebrow"><span className="eyebrow-dot"/> YOUR RESEARCH JOURNEY STARTS HERE</div>

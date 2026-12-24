@@ -3,9 +3,10 @@ import type { FormEvent } from "react";
 import {
   Activity, AlertCircle, Check, CheckCircle2, Cloud, Cpu, Eye, EyeOff,
   LoaderCircle, LockKeyhole, Plus, RefreshCw, Server, ShieldCheck,
-  Trash2, Wifi, WifiOff, X,
+  LogOut, Sparkles, Trash2, Wifi, WifiOff, X,
 } from "lucide-react";
 import { aiSettingsApi } from "./api";
+import { ChatGPTLogin } from "./ChatGPTLogin";
 import type { AIConnection, AIAssignment, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
 import "./ai-settings.css";
 
@@ -22,7 +23,7 @@ const AGENTS = [
 ] as const;
 
 const PROVIDER_ICON: Record<AIProvider, typeof Cloud> = {
-  openai: Cpu, anthropic: Activity, gemini: Cloud, ollama: Server,
+  openai: Cpu, anthropic: Activity, gemini: Cloud, ollama: Server, chatgpt: Sparkles,
 };
 
 type AgentDraft = { strategy: "inherit" | "pinned"; connectionId: string; modelId: string; };
@@ -36,6 +37,7 @@ export function AISettingsPage({ onClose }: Props) {
   const [ollamaAvailable, setOllamaAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [chatGPTProgress, setChatGPTProgress] = useState("");
   const [testingId, setTestingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -93,9 +95,32 @@ export function AISettingsPage({ onClose }: Props) {
   const selectedProvider = providers.find((item) => item.provider === provider);
   const defaultConnection = connections.find((item) => item.id === preferences?.default_connection_id);
   const defaultModels = useMemo(
-    () => models.filter((item) => item.provider === defaultConnection?.provider),
+    () => models.filter((item) => item.provider === defaultConnection?.provider && (item.provider!=="chatgpt" || item.connection_id===defaultConnection.id)),
     [models, defaultConnection?.provider],
   );
+
+  async function completeChatGPT(id:string){
+    setSaving(true);setChatGPTProgress("Memuat model akun ChatGPT...");setError("");setNotice("");
+    try{
+      const result=await aiSettingsApi.testConnection(id);
+      await load();
+      setNotice(`ChatGPT terhubung. ${result.models.length} model ditemukan. Pilih koneksi dan model default, lalu izinkan pemrosesan cloud jika diperlukan.`);
+    }catch(err){
+      const message=err instanceof Error?err.message:"Daftar model belum dapat dimuat.";
+      await load();setError("Login ChatGPT tersimpan, tetapi tes koneksi gagal. "+message);
+    }finally{setSaving(false);setChatGPTProgress("");}
+  }
+  async function signOutChatGPT(connection:AIConnection){
+    if(!window.confirm("Keluar dari akun ChatGPT ini? Koneksi tetap tersimpan. Pilihan model yang memakai akun ini akan dilepas sampai lu memilihnya kembali."))return;
+    setSaving(true);setChatGPTProgress("Mengeluarkan akun ChatGPT...");setError("");setNotice("");
+    try{
+      const result=await aiSettingsApi.signOutChatGPT(connection.id);
+      await load();
+      if(result.revoked)setNotice("Akun ChatGPT keluar dari AVYRA.");
+      else setError("Akun sudah keluar dari perangkat ini, tetapi pencabutan akses di OpenAI belum terkonfirmasi. Periksa Login connections di ChatGPT Settings.");
+    }catch(err){setError(err instanceof Error?err.message:"Akun ChatGPT belum bisa dikeluarkan.");}
+    finally{setSaving(false);setChatGPTProgress("");}
+  }
 
   function changeProvider(value: AIProvider) {
     setProvider(value);
@@ -179,8 +204,9 @@ export function AISettingsPage({ onClose }: Props) {
       setPreferences(updated);
       setNotice("Preferensi AI diperbarui.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Preferensi tidak berhasil disimpan.");
+      const message = err instanceof Error ? err.message : "Preferensi tidak berhasil disimpan.";
       await load();
+      setError(message);
     } finally {
       setSaving(false);
     }
@@ -233,7 +259,7 @@ export function AISettingsPage({ onClose }: Props) {
   }
 
   const providerLabel = (value: string) =>
-    providers.find((item) => item.provider === value)?.display_name ?? value;
+    providers.find((item) => item.provider === value)?.display_name ?? (value==="chatgpt"?"ChatGPT":""+value);
 
   return (
     <div className="ai-settings-overlay" role="dialog" aria-modal="true" aria-label="AI Settings">
@@ -249,8 +275,9 @@ export function AISettingsPage({ onClose }: Props) {
           </div>
           <button className="ai-close-button" type="button" onClick={onClose} aria-label="Tutup pengaturan"><X size={19} /></button>
         </header>
+        {chatGPTProgress&&<div className="ai-chatgpt-progress" role="status"><LoaderCircle size={16} className="spin"/>{chatGPTProgress}</div>}
         <div className="ai-settings-content">
-          {error ? <div className="ai-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span><button type="button" onClick={()=>setError("")}>Tutup</button></div> : null}
+          {error ? <div className="ai-alert error" role="alert"><AlertCircle size={16}/><span>{error}{/Batas penggunaan ChatGPT/i.test(error)&&<> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Kelola penggunaan</a></>}</span><button type="button" onClick={()=>setError("")}>Tutup</button></div> : null}
           {notice ? <div className="ai-alert success"><CheckCircle2 size={15} />{notice}<button type="button" onClick={() => setNotice("")}>Tutup</button></div> : null}
 
           <section className="ai-section">
@@ -261,6 +288,7 @@ export function AISettingsPage({ onClose }: Props) {
                 Ollama {ollamaAvailable ? "terdeteksi" : "offline"}
               </div>
             </div>
+            <ChatGPTLogin disabled={saving||loading} onComplete={id=>void completeChatGPT(id)} onError={setError} onCancel={()=>setNotice("Login ChatGPT dibatalkan.")}/>
             <div className="ai-provider-grid">
               {providers.map((item) => {
                 const Icon = PROVIDER_ICON[item.provider];
@@ -297,7 +325,7 @@ export function AISettingsPage({ onClose }: Props) {
                     {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <small>Key dikirim ke backend lokal dan disimpan dalam bentuk terenkripsi. Nilainya tidak ditampilkan kembali.</small>
+                <small>API key dikirim ke backend lokal dan disimpan dalam bentuk terenkripsi. Nilainya tidak ditampilkan kembali.</small>
               </label> : null}
               {source === "local" ? <label className="ai-full-field">Ollama base URL
                 <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="http://127.0.0.1:11434" required />
@@ -317,16 +345,18 @@ export function AISettingsPage({ onClose }: Props) {
                 return <article className="ai-connection-row" key={connection.id}>
                   <div className="ai-connection-icon"><Icon size={18} /></div>
                   <div className="ai-connection-info"><strong>{connection.label}</strong>
-                    <small>{providerLabel(connection.provider)} · {connection.connection_type.toUpperCase()}</small>
+                    <small>{providerLabel(connection.provider)} · {connection.provider==="chatgpt"?"PAKET CHATGPT":connection.connection_type.toUpperCase()}</small>
                     {connection.last_test_message ? <small>{connection.last_test_message}</small> : null}
                   </div>
                   <span className={"ai-status-chip " + connection.connection_status}>{connection.connection_status}</span>
+                  {connection.provider==="chatgpt"?<ChatGPTLogin connectionId={connection.id} disabled={saving} onComplete={id=>void completeChatGPT(id)} onError={setError} onCancel={()=>setNotice("Login ChatGPT dibatalkan.")}/>:null}
+                  {connection.provider==="chatgpt"&&connection.connection_status!=="signed_out"?<button className="ai-icon-button" type="button" onClick={()=>void signOutChatGPT(connection)} disabled={saving} title="Keluar dari ChatGPT" aria-label="Keluar dari ChatGPT"><LogOut size={15}/></button>:null}
                   <button className="ai-icon-button" type="button" onClick={() => void testConnection(connection)}
-                    disabled={testingId === connection.id || saving} title="Tes koneksi">
+                    disabled={testingId === connection.id || saving || connection.connection_status==="signed_out"} title="Tes koneksi">
                     {testingId === connection.id ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />}
                   </button>
                   <button className="ai-icon-button danger" type="button" onClick={() => void removeConnection(connection)}
-                    disabled={saving} title="Hapus koneksi"><Trash2 size={15} /></button>
+                    disabled={saving || (connection.provider==="chatgpt" && connection.connection_status!=="signed_out")} title={connection.provider==="chatgpt"&&connection.connection_status!=="signed_out"?"Keluar dulu sebelum menghapus":"Hapus koneksi"}><Trash2 size={15} /></button>
                 </article>;
               })}
             </div>
@@ -373,7 +403,7 @@ export function AISettingsPage({ onClose }: Props) {
               {AGENTS.map(([key, title]) => {
                 const draft = agentDrafts[key] ?? { strategy: "inherit" as const, connectionId: "", modelId: "" };
                 const providerForAgent = connections.find((item) => item.id === draft.connectionId)?.provider;
-                const available = models.filter((item) => item.provider === providerForAgent);
+                const available = models.filter((item) => item.provider === providerForAgent && (item.provider!=="chatgpt" || item.connection_id===draft.connectionId));
                 return <article className="ai-agent-row" key={key}>
                   <div className="ai-agent-name"><Cpu size={16} /><strong>{title}</strong></div>
                   <div className="ai-agent-fields">
@@ -403,7 +433,7 @@ export function AISettingsPage({ onClose }: Props) {
           <section className="ai-section">
             <div className="ai-section-title"><div><span>03 / PRIVACY & COST</span><h2>Privasi dan penggunaan</h2><p>Cloud tidak pernah dipakai diam-diam.</p></div></div>
             <div className="ai-policy-list">
-              <label className="ai-policy-row"><span><strong>Izinkan pemrosesan cloud</strong><small>Memungkinkan data dikirim ke OpenAI, Anthropic, atau Gemini.</small></span>
+              <label className="ai-policy-row"><span><strong>Izinkan pemrosesan cloud</strong><small>Memungkinkan data dikirim ke ChatGPT, OpenAI, Anthropic, atau Gemini.</small></span>
                 <input type="checkbox" checked={preferences?.cloud_allowed ?? false} onChange={(event) => void updatePreferences({ cloud_allowed: event.target.checked })} disabled={!preferences || saving || preferences.performance_mode === "local"} /></label>
               <label className="ai-policy-row"><span><strong>Minta konfirmasi setiap kali ke cloud</strong><small>Setiap permintaan cloud memerlukan persetujuan eksplisit.</small></span>
                 <input type="checkbox" checked={preferences?.ask_before_cloud ?? true} onChange={(event) => void updatePreferences({ ask_before_cloud: event.target.checked })} disabled={!preferences || saving} /></label>
