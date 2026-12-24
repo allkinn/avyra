@@ -112,22 +112,30 @@ def search_sciencedirect(query: str, year_from: int | None = None, year_to: int 
     token = os.getenv("ELSEVIER_INST_TOKEN", "").strip()
     if token:
         headers["X-ELS-Insttoken"] = token
-    params = {"query": query, "count": 25}
+    if len(query) > 250:
+        raise ValueError("Kata kunci ScienceDirect maksimal 250 karakter.")
+    params = {"qs": query, "display": {"offset": 0, "show": 25, "sortBy": "relevance"}}
     if year_from is not None or year_to is not None:
         params["date"] = f"{year_from or 1900}-{year_to or date.today().year}"
-    response = requests.get("https://api.elsevier.com/content/search/scidir", params=params, headers=headers, timeout=25)
+    response = requests.put("https://api.elsevier.com/content/search/sciencedirect", json=params, headers=headers, timeout=25, allow_redirects=False)
     response.raise_for_status()
+    result = response.json()
+    if not isinstance(result, dict) or (not isinstance(result.get("results"), list) and not (result.get("results") is None and result.get("resultsFound") == 0)):
+        raise ValueError("Format hasil ScienceDirect tidak dikenali.")
     output = []
-    for entry in (response.json().get("search-results") or {}).get("entry", []):
+    for entry in result.get("results") or []:
         if not isinstance(entry, dict):
             continue
-        doi = normalize_doi(entry.get("prism:doi") or "")
+        doi = normalize_doi(entry.get("doi") or "")
         if not doi:
             continue
-        date_text = str(entry.get("prism:coverDate") or "")
-        output.append({"doi": doi, "title": entry.get("dc:title") or "", "authors": entry.get("dc:creator") or "",
-            "year": int(date_text[:4]) if date_text[:4].isdigit() else None, "venue": entry.get("prism:publicationName") or "",
-            "abstract": entry.get("dc:description") or "", "source": "ScienceDirect", "is_open_access": None})
+        date_text = str(entry.get("publicationDate") or "")
+        authors = entry.get("authors") if isinstance(entry.get("authors"), list) else []
+        names = [str(author.get("name") or "").strip() for author in authors if isinstance(author, dict)]
+        oa = entry.get("openAccess")
+        output.append({"doi": doi, "title": entry.get("title") or "", "authors": ", ".join(name for name in names if name),
+            "year": int(date_text[:4]) if date_text[:4].isdigit() else None, "venue": entry.get("sourceTitle") or "",
+            "abstract": "", "source": "ScienceDirect", "is_open_access": oa if isinstance(oa, bool) else None})
     return output
 
 
@@ -160,7 +168,9 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         try:
             papers.extend(search_sciencedirect(query, payload.year_from, payload.year_to))
             science_succeeded = True
-        except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+        except ValueError:
+            warnings.append("ScienceDirect: periksa format respons dan pastikan kata kunci tidak lebih dari 250 karakter.")
+        except (requests.RequestException, TypeError, KeyError) as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             warnings.append(f"ScienceDirect: {'HTTP ' + str(status) if status else 'belum tersedia; periksa konfigurasi dan hak akses institusi'}.")
     if not papers and base_failed and not science_succeeded:
@@ -177,6 +187,9 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
             for key in ("abstract", "authors", "venue", "year", "is_open_access", "oa_status", "open_access_pdf"):
                 if existing.get(key) in (None, "") and paper.get(key) not in (None, ""):
                     existing[key] = paper[key]
+            found_sources = existing.get("sources") or ([existing.get("source")] if existing.get("source") else [])
+            additions = paper.get("sources") or ([paper.get("source")] if paper.get("source") else [])
+            existing["sources"] = list(dict.fromkeys(item for item in found_sources + additions if item))
             continue
         if len(retained) >= 100:
             warnings.append("Batas 100 sumber per riset tercapai.")
@@ -187,7 +200,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         record = {"doi": doi, "number": next_marker, "title": str(paper.get("title") or "")[:1000],
             "authors": str(paper.get("authors") or "")[:1500], "year": paper.get("year"),
             "venue": str(paper.get("venue") or "")[:500], "abstract": str(paper.get("abstract") or "")[:2500],
-            "source": str(paper.get("source") or "")[:100], "is_open_access": paper.get("is_open_access"),
+            "source": str(paper.get("source") or "")[:100], "sources": paper.get("sources") or [paper.get("source") or ""], "is_open_access": paper.get("is_open_access"),
             "oa_status": str(paper.get("oa_status") or "")[:80], "open_access_pdf": link}
         retained.append(record)
         by_doi[doi] = record

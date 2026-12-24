@@ -105,9 +105,12 @@ def test_sciencedirect_request_uses_backend_credentials_and_maps_metadata(monkey
     monkeypatch.setenv("ELSEVIER_API_KEY", "private-key")
     monkeypatch.setenv("ELSEVIER_INST_TOKEN", "private-inst-token")
 
-    def get(url, *, params, headers, timeout):
-        assert url == "https://api.elsevier.com/content/search/scidir"
-        assert params["query"] == "microgrid"
+    def put(url, *, json, headers, timeout, allow_redirects):
+        assert url == "https://api.elsevier.com/content/search/sciencedirect"
+        assert json["qs"] == "microgrid"
+        assert json["date"] == "2020-2024"
+        assert json["display"]["show"] == 25
+        assert allow_redirects is False
         assert "private-key" not in url and "private-inst-token" not in url
         assert headers["X-ELS-APIKey"] == "private-key"
         assert headers["X-ELS-Insttoken"] == "private-inst-token"
@@ -117,15 +120,37 @@ def test_sciencedirect_request_uses_backend_credentials_and_maps_metadata(monkey
                 pass
 
             def json(self):
-                return {"search-results": {"entry": [{"prism:doi": "10.1234/A", "dc:title": "Microgrid", "prism:coverDate": "2025-01-01"}]}}
+                return {"resultsFound": 1, "results": [{"doi": "10.1234/A", "title": "Microgrid", "publicationDate": "2024-01-01", "sourceTitle": "Journal", "authors": [{"order": 0, "name": "Ani"}, {"order": 1, "name": "Budi"}], "openAccess": True}]}
 
         return Result()
 
-    monkeypatch.setattr(literature.requests, "get", get)
-    papers = literature.search_sciencedirect("microgrid")
+    monkeypatch.setattr(literature.requests, "put", put)
+    papers = literature.search_sciencedirect("microgrid", 2020, 2024)
     assert papers[0]["doi"] == "10.1234/a"
-    assert papers[0]["year"] == 2025
-    assert papers[0]["is_open_access"] is None
+    assert papers[0]["year"] == 2024
+    assert papers[0]["authors"] == "Ani, Budi"
+    assert papers[0]["venue"] == "Journal"
+    assert papers[0]["is_open_access"] is True
+
+
+def test_sciencedirect_duplicate_keeps_both_provider_labels_and_selected_marker(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.get(url)
+    monkeypatch.setattr(literature, "search_all", lambda *a: ([{"doi": "10.1234/a", "title": "Microgrid", "source": "Crossref"}], []))
+    first = client.post(url + "/search", json={"query": "solar microgrid", "version": 0}).json()
+    client.put(url + "/sources", json={"dois": ["10.1234/a"], "version": 1}).raise_for_status()
+    monkeypatch.setattr(literature, "search_sciencedirect", lambda *a: [{"doi": "10.1234/a", "title": "Microgrid", "source": "ScienceDirect", "is_open_access": True}])
+    response = client.post(url + "/search", json={"query": "solar microgrid", "version": 2, "use_sciencedirect": True})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["selected_dois"] == ["10.1234/a"]
+    assert data["sources"][0]["number"] == first["sources"][0]["number"]
+    assert set(data["sources"][0]["sources"]) == {"Crossref", "ScienceDirect"}
+    assert data["sources"][0]["is_open_access"] is True
 
 
 def test_year_filter_reaches_providers_and_rejects_invalid_range(client, monkeypatch):
