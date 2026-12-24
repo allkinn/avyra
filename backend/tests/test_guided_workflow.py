@@ -232,3 +232,20 @@ def test_offline_answers_are_field_specific(client):
         ("nggak ada", None),
     ]:
         assert client.post(url, json={"content": answer}).json()["current_field"] == expected
+
+
+def test_obvious_joke_with_relevant_words_does_not_advance_even_in_ai_mode(client, monkeypatch):
+    from backend.app.api.v1.routes import discovery
+
+    def unexpected_model_call(*args, **kwargs):
+        raise AssertionError("Obvious test messages should not reach the model")
+
+    monkeypatch.setattr(discovery, "generate_text", unexpected_model_call)
+    url = f"/api/v1/projects/{create_project(client)['id']}/discovery"
+    for answer in ("wleee", "wlee sensor", "wkwkwk energi", "asdf listrik"):
+        result = client.post(url + "/messages", json={"content": answer, "use_ai": True})
+        assert result.status_code == 200
+        assert result.json()["current_field"] == "interests"
+        assert result.json()["student_context"] == {}
+    result = client.post(url + "/messages", json={"content": "sensor suhu"})
+    assert result.json()["current_field"] == "skills"

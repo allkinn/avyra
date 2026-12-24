@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, GraduationCap, LoaderCircle, MessageCircle, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, GraduationCap, LoaderCircle, MessageCircle, Pencil, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Trash2, Wifi, WifiOff } from "lucide-react";
 import { ProjectList, ProjectDialog, type ProjectAction } from "./ProjectList";
 import { api } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
@@ -8,6 +8,18 @@ import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject
 
 type View = "discovery" | "supervisor" | "proposal";
 const stageLabel: Record<string,string> = { discovery:"Discovery",topic_exploration:"Eksplorasi topik",topic_validation:"Validasi topik",awaiting_supervisor:"Menunggu pembimbing",supervisor_revision:"Perlu revisi",topic_approved:"Topik disetujui",proposal_drafting:"Penyusunan proposal",proposal_review:"Review proposal",completed:"Selesai" };
+
+type DraftField = "message" | "topic" | "feedback" | "revision" | "decision";
+const draftKey=(id:string,field:DraftField)=>`avyra.draft.${id}.${field}`;
+function readDraft(id:string,field:DraftField):string|null {
+  try{return localStorage.getItem(draftKey(id,field));}catch{return null;}
+}
+function writeDraft(id:string,field:DraftField,value:string){
+  try{if(value)localStorage.setItem(draftKey(id,field),value);else localStorage.removeItem(draftKey(id,field));}catch{/* Editing still works when browser storage is unavailable. */}
+}
+function clearDrafts(id:string){
+  for(const field of ["message","topic","feedback","revision","decision"] as const)writeDraft(id,field,"");
+}
 
 export default function App() {
   const [health,setHealth]=useState<ApiHealth|null>(null);
@@ -44,8 +56,8 @@ export default function App() {
   const openProject=useCallback(async(row:ResearchProject)=>{
     const [chat,rounds]=await Promise.all([api.discovery(row.id),api.supervisorReviews(row.id)]);
     localStorage.setItem("avyra.active",row.id);
-    setMessage("");setFeedback("");setRevisionSummary("");setDecision("changes_requested");setUseAI(false);
-    setProject(row);setTopicBrief(row.topic_brief??"");
+    setMessage(readDraft(row.id,"message")??"");setFeedback(readDraft(row.id,"feedback")??"");setRevisionSummary(readDraft(row.id,"revision")??"");setDecision(readDraft(row.id,"decision")==="approved"?"approved":"changes_requested");setUseAI(false);
+    setProject(row);setTopicBrief(readDraft(row.id,"topic")??row.topic_brief??"");
     setDiscovery(chat);setReviews(rounds);
     if(["awaiting_supervisor","supervisor_revision","topic_approved"].includes(row.current_stage))setView("supervisor");
     else if(["proposal_drafting","proposal_review","completed"].includes(row.current_stage))setView("proposal");
@@ -87,6 +99,7 @@ export default function App() {
         if(project?.id===row.id)setProject(row);
       }else if(change.kind==="delete"){
         await api.deleteProject(change.row.id);
+        clearDrafts(change.row.id);
         const remaining=projects.filter(p=>p.id!==change.row.id);
         setProjects(remaining);
         if(project?.id===change.row.id){
@@ -109,26 +122,26 @@ export default function App() {
         if(!window.confirm("Kirim pesan ini, lima pesan terakhir, dan profil Discovery ke penyedia cloud pilihan lu?"))return;
         next=await send(true);
       }
-      setDiscovery(next);setMessage("");
+      setDiscovery(next);if(!field){setMessage("");writeDraft(project.id,"message","");}
       const updated=await api.project(project.id);setProject(updated);await refreshProjects();
     }catch(e){setError(e instanceof Error?e.message:"Pesan gagal disimpan.");}
     finally{setBusy(false);}
   }
   async function submitTopic(event:FormEvent){
     event.preventDefault();if(!project||busy)return;setBusy(true);setError("");
-    try{await api.submitTopic(project.id,topicBrief);const updated=await api.project(project.id);setProject(updated);setView("supervisor");setReviews(await api.supervisorReviews(project.id));await refreshProjects();}
+    try{await api.submitTopic(project.id,topicBrief);writeDraft(project.id,"topic","");const updated=await api.project(project.id);setProject(updated);setView("supervisor");setReviews(await api.supervisorReviews(project.id));await refreshProjects();}
     catch(e){setError(e instanceof Error?e.message:"Usulan gagal diajukan.");}
     finally{setBusy(false);}
   }
   async function saveFeedback(event:FormEvent){
     event.preventDefault();if(!project||busy)return;setBusy(true);setError("");
-    try{await api.recordSupervisorReview(project.id,feedback,decision);const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));setFeedback("");setDecision("changes_requested");setView("supervisor");await refreshProjects();}
+    try{await api.recordSupervisorReview(project.id,feedback,decision);writeDraft(project.id,"feedback","");writeDraft(project.id,"decision","");setFeedback("");setDecision("changes_requested");const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));setView("supervisor");await refreshProjects();}
     catch(e){setError(e instanceof Error?e.message:"Catatan gagal disimpan.");}
     finally{setBusy(false);}
   }
   async function resubmit(event:FormEvent){
     event.preventDefault();if(!project||!latest||busy)return;setBusy(true);setError("");
-    try{await api.resubmitAfterRevision(project.id,latest.id,revisionSummary);const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));setRevisionSummary("");await refreshProjects();}
+    try{await api.resubmitAfterRevision(project.id,latest.id,revisionSummary);writeDraft(project.id,"revision","");setRevisionSummary("");const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));await refreshProjects();}
     catch(e){setError(e instanceof Error?e.message:"Revisi gagal dikirim ulang.");}
     finally{setBusy(false);}
   }
@@ -167,7 +180,7 @@ export default function App() {
           <button type="button" className="primary-button large" onClick={()=>setAction({kind:"create"})} disabled={busy||loading}>{busy?<LoaderCircle className="spin" size={17}/>:<MessageCircle size={17}/>} {busy?"Menyiapkan percakapan...":"Mulai ngobrol"} <ArrowRight size={16}/></button>
           <div className="first-visit-note"><ShieldCheck size={15}/> Tidak perlu upload dokumen di tahap awal. Dokumen baru digunakan saat memang dibutuhkan.</div>
         </section>:<>
-          <section className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> RESEARCH JOURNEY</div><h1>{project.title}</h1><p>{stageLabel[project.current_stage]??project.current_stage} · {profile?.formal_program_name??"Program Studi Sarjana Fisika"}, Unhas</p></div><div className="project-count"><span>{projects.length}</span><small>project</small></div></section>
+          <section className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> RESEARCH JOURNEY</div><h1>{project.title}</h1><p>{stageLabel[project.current_stage]??project.current_stage} · {profile?.formal_program_name??"Program Studi Sarjana Fisika"}, Unhas</p></div><div className="project-heading-actions"><button type="button" disabled={busy} onClick={()=>setAction({kind:"rename",row:project})}><Pencil size={15}/> Ubah nama</button><button type="button" disabled={busy} onClick={()=>setAction({kind:"delete",row:project})}><Trash2 size={15}/> Hapus</button><div className="project-count"><span>{projects.length}</span><small>project</small></div></div></section>
           <section className="journey-track">{steps.map(([label,done],i)=><div className={"journey-track-step "+(done?"done":"")} key={String(label)}><span className="journey-node">{done?<Check size={13}/>: "0"+(i+1)}</span><span>{label}</span></div>)}</section>
           <nav className="stage-tabs"><button className={view==="discovery"?"active":""} onClick={()=>setView("discovery")} type="button"><MessageCircle size={15}/> Discovery</button><button className={view==="supervisor"?"active":""} disabled={!discovery?.completed} onClick={()=>setView("supervisor")} type="button"><ClipboardCheck size={15}/> Pembimbing</button><button className={view==="proposal"?"active":""} onClick={()=>setView("proposal")} type="button" disabled={!approved||project.current_stage==="topic_approved"}><FileText size={15}/> Proposal</button></nav>
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
@@ -175,10 +188,10 @@ export default function App() {
             <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
             {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Berikutnya kita olah menjadi alternatif topik yang bisa lu diskusikan dengan pembimbing.</span></div><button type="button" onClick={()=>setView("supervisor")}>Lanjut <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={e=>{e.preventDefault();void chatTurn();}}><textarea aria-label="Pesan Discovery" maxLength={4000} readOnly={busy} onKeyDown={e=>{
               if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void chatTurn();}
-            }} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}
+            }} value={message} onChange={e=>{setMessage(e.target.value);writeDraft(project.id,"message",e.target.value);}} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}
             {!discovery?.completed&&<div className="chat-footnote">
               <label><input type="checkbox" checked={useAI} disabled={busy} onChange={e=>setUseAI(e.target.checked)}/> Gunakan model AI</label>
-              <span>{useAI?"Pesan dan profil diproses sesuai AI Settings.":"Panduan lokal · Enter untuk kirim, Shift + Enter untuk baris baru"}</span>
+              <span>{useAI?"Draf tersimpan di browser ini. Pesan dan profil diproses sesuai AI Settings.":"Draf tersimpan di browser ini · Enter untuk kirim, Shift + Enter untuk baris baru"}</span>
             </div>}
           </div>
           <aside className="discovery-aside"><div className="panel">
@@ -206,9 +219,9 @@ export default function App() {
             })}
           </div><div className="local-note"><ShieldCheck size={16}/><span>Riwayat chat tersimpan lokal. Jawaban yang masih perlu diperjelas belum masuk profil.</span></div></aside></section>:null}
           {view==="supervisor"?<section className="supervisor-layout"><div className="panel supervisor-main"><div className="section-kicker">TOPIC APPROVAL LOOP</div><h2>Diskusi dengan pembimbing</h2><p className="muted-copy">Siapkan ringkasan usulan topik, bawa ke pembimbing, lalu catat keputusan dan masukannya di sini. Ulangi sampai pembimbing menyatakan setuju.</p>
-            {["topic_exploration","topic_validation"].includes(project.current_stage)?<form className="topic-brief-form" onSubmit={submitTopic}><label htmlFor="topic-brief">Ringkasan usulan topik untuk pembimbing</label><textarea id="topic-brief" value={topicBrief} onChange={e=>setTopicBrief(e.target.value)} rows={7} placeholder="Tuliskan masalah, objek/fenomena, pendekatan awal, alasan memilih topik, dan fasilitas yang mungkin digunakan."/><button className="primary-button" type="submit" disabled={busy||topicBrief.trim().length<20}>{busy?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Ajukan ke pembimbing</button><small>Ini ringkasan ide, bukan proposal Bab I–III.</small></form>:null}
-            {project.current_stage==="awaiting_supervisor"?<form className="feedback-form" onSubmit={saveFeedback}><div className="awaiting-banner"><ClipboardCheck size={17}/><div><strong>Menunggu hasil konsultasi</strong><span>Masukkan catatan pembimbing dan keputusan yang benar-benar disampaikan.</span></div></div><label htmlFor="feedback">Catatan pembimbing</label><textarea id="feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="Tempel atau tuliskan catatan pembimbing di sini..."/><label htmlFor="decision">Keputusan pembimbing</label><select id="decision" value={decision} onChange={e=>setDecision(e.target.value as "changes_requested"|"approved")}><option value="changes_requested">Perlu revisi / ada catatan</option><option value="approved">Topik disetujui</option></select><button className="primary-button" type="submit" disabled={busy||feedback.trim().length<3}>{busy?<LoaderCircle className="spin" size={16}/>:<CheckCircle2 size={16}/>} Simpan hasil konsultasi</button><small>AVYRA hanya mencatat hasil yang lu masukkan; aplikasi tidak menghubungi pembimbing.</small></form>:null}
-            {project.current_stage==="supervisor_revision"&&latest?<div className="revision-box"><div className="awaiting-banner warning"><RefreshCw size={17}/><div><strong>Topik perlu direvisi</strong><span>Catatan pembimbing putaran {latest.round_number}</span></div></div><blockquote>{latest.feedback_text}</blockquote><form onSubmit={resubmit}><label htmlFor="revision">Ringkasan perubahan yang sudah lu lakukan</label><textarea id="revision" rows={5} value={revisionSummary} onChange={e=>setRevisionSummary(e.target.value)} placeholder="Jelaskan perubahan sesuai catatan pembimbing..."/><button type="submit" className="primary-button" disabled={busy||revisionSummary.trim().length<3}>{busy?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Tandai revisi selesai & ajukan ulang</button></form><small>Versi ini mencatat revisi. AI yang menyunting konsep secara otomatis adalah modul berikutnya.</small></div>:null}
+            {["topic_exploration","topic_validation"].includes(project.current_stage)?<form className="topic-brief-form" onSubmit={submitTopic}><label htmlFor="topic-brief">Ringkasan usulan topik untuk pembimbing</label><textarea id="topic-brief" value={topicBrief} maxLength={8000} readOnly={busy} onChange={e=>{setTopicBrief(e.target.value);writeDraft(project.id,"topic",e.target.value);}} rows={7} placeholder="Tuliskan masalah, objek/fenomena, pendekatan awal, alasan memilih topik, dan fasilitas yang mungkin digunakan."/><button className="primary-button" type="submit" disabled={busy||topicBrief.trim().length<20}>{busy?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Ajukan ke pembimbing</button><small>Ini ringkasan ide, bukan proposal Bab I–III.</small></form>:null}
+            {project.current_stage==="awaiting_supervisor"?<form className="feedback-form" onSubmit={saveFeedback}><div className="awaiting-banner"><ClipboardCheck size={17}/><div><strong>Menunggu hasil konsultasi</strong><span>Masukkan catatan pembimbing dan keputusan yang benar-benar disampaikan.</span></div></div><label htmlFor="feedback">Catatan pembimbing</label><textarea id="feedback" rows={6} value={feedback} maxLength={8000} readOnly={busy} onChange={e=>{setFeedback(e.target.value);writeDraft(project.id,"feedback",e.target.value);}} placeholder="Tempel atau tuliskan catatan pembimbing di sini..."/><label htmlFor="decision">Keputusan pembimbing</label><select id="decision" value={decision} disabled={busy} onChange={e=>{const value=e.target.value as "changes_requested"|"approved";setDecision(value);writeDraft(project.id,"decision",value);}}><option value="changes_requested">Perlu revisi / ada catatan</option><option value="approved">Topik disetujui</option></select><button className="primary-button" type="submit" disabled={busy||feedback.trim().length<3}>{busy?<LoaderCircle className="spin" size={16}/>:<CheckCircle2 size={16}/>} Simpan hasil konsultasi</button><small>AVYRA hanya mencatat hasil yang lu masukkan; aplikasi tidak menghubungi pembimbing.</small></form>:null}
+            {project.current_stage==="supervisor_revision"&&latest?<div className="revision-box"><div className="awaiting-banner warning"><RefreshCw size={17}/><div><strong>Topik perlu direvisi</strong><span>Catatan pembimbing putaran {latest.round_number}</span></div></div><blockquote>{latest.feedback_text}</blockquote><form onSubmit={resubmit}><label htmlFor="revision">Ringkasan perubahan yang sudah lu lakukan</label><textarea id="revision" rows={5} value={revisionSummary} maxLength={8000} readOnly={busy} onChange={e=>{setRevisionSummary(e.target.value);writeDraft(project.id,"revision",e.target.value);}} placeholder="Jelaskan perubahan sesuai catatan pembimbing..."/><button type="submit" className="primary-button" disabled={busy||revisionSummary.trim().length<3}>{busy?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Tandai revisi selesai & ajukan ulang</button></form><small>Versi ini mencatat revisi. AI yang menyunting konsep secara otomatis adalah modul berikutnya.</small></div>:null}
             {project.current_stage==="topic_approved"?<div className="approved-state"><div className="approved-icon"><CheckCircle2 size={26}/></div><h3>Topik sudah disetujui pembimbing.</h3><p>Persetujuan dicatat berdasarkan konfirmasi yang lu masukkan. Sekarang AVYRA bisa melanjutkan ke penyusunan proposal.</p><button className="primary-button" type="button" onClick={()=>void beginProposal()} disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:<ArrowRight size={16}/>} Mulai proposal Bab I–III</button></div>:null}
             <div className="review-history"><h3>Riwayat putaran pembimbing</h3>{reviews.length===0?<p className="muted-copy">Belum ada catatan pembimbing.</p>:reviews.map(item=><article className="review-round" key={item.id}><div><strong>Putaran {item.round_number}</strong><span className={"review-status "+item.status}>{item.status==="approved"?"Disetujui":item.status==="resubmitted"?"Diajukan ulang":"Perlu revisi"}</span></div><p>{item.feedback_text}</p>{item.revision_summary?<small>Revisi mahasiswa: {item.revision_summary}</small>:null}</article>)}</div>
           </div><aside className="panel loop-aside"><div className="section-kicker">ITERATIVE SUPERVISION</div><h3>Bukan sekali review lalu selesai.</h3>{[["01","Ajukan ide","Bawa ringkasan topik ke dosen."],["02","Catat masukan","Simpan catatan dan keputusan."],["03","Perbaiki","Revisi usulan berdasarkan masukan."],["04","Ajukan ulang","Ulangi sampai ada persetujuan."],["05","Mulai proposal","Bab I–III baru dibuka setelah disetujui."]].map(([n,t,d])=><div className="loop-step" key={n}><span>{n}</span><div><strong>{t}</strong><small>{d}</small></div></div>)}</aside></section>:null}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FolderOpen, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderOpen, Ellipsis, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { ResearchProject } from "./types";
 
 export type ProjectAction =
@@ -95,6 +95,7 @@ export function ProjectDialog({
         if (!busy) close();
       }}
     >
+      <button type="button" className="dialog-close" aria-label="Tutup" disabled={busy} onClick={close}><X size={18}/></button>
       <h2 id="research-title">
         {
           { create: "Buat riset", manage: "Kelola riset", rename: "Ubah nama riset", delete: "Hapus riset?" }[

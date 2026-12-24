@@ -39,6 +39,10 @@ def normalize(text):
 
 def clarify(field, text, repeated):
     value = normalize(text)
+    # Recognize common test/joke input even when it includes an otherwise
+    # relevant keyword. Do not let a keyword alone advance the questionnaire.
+    if re.search(r"\b(?:w+l+e+\w*|wkwk\w*|as[dt]f\w*|qwerty\w*|haha\w*)\b", value):
+        return "Gua belum bisa menangkap jawaban lu dari pesan itu. " + HINTS[field]
     if re.fullmatch(
         r"(?:(?:tes+t*|testing|coba|cek|halo|hai|hi|hello|ping|bot|aja|123)\s*)+", value
     ):
