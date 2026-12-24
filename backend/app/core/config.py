@@ -5,10 +5,19 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env")
+
+
+def resolve_database_url(configured_url: str | None, default_url: str) -> str:
+    """Use the configured SQLAlchemy URL, or fall back when it is unset/blank."""
+    value = (configured_url or "").strip()
+    return value or default_url
+
+
 DATA_DIR = Path(os.getenv("AVYRA_DATA_DIR", PROJECT_ROOT / "data")).expanduser().resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DEFAULT_DATABASE_PATH = DATA_DIR / "avyra.db"
-DATABASE_URL = os.getenv("AVYRA_DATABASE_URL", f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}")
+DEFAULT_DATABASE_URL = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+DATABASE_URL = resolve_database_url(os.getenv("AVYRA_DATABASE_URL"), DEFAULT_DATABASE_URL)
 API_TITLE = "AVYRA API"
 API_VERSION = "0.3.0"
 API_V1_PREFIX = "/api/v1"
