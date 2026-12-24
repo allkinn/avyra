@@ -122,7 +122,7 @@ export default function App() {
   }
   async function saveFeedback(event:FormEvent){
     event.preventDefault();if(!project||busy)return;setBusy(true);setError("");
-    try{await api.recordSupervisorReview(project.id,feedback,decision);const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));setFeedback("");if(decision==="approved")setView("proposal");await refreshProjects();}
+    try{await api.recordSupervisorReview(project.id,feedback,decision);const updated=await api.project(project.id);setProject(updated);setReviews(await api.supervisorReviews(project.id));setFeedback("");setDecision("changes_requested");setView("supervisor");await refreshProjects();}
     catch(e){setError(e instanceof Error?e.message:"Catatan gagal disimpan.");}
     finally{setBusy(false);}
   }
@@ -169,7 +169,7 @@ export default function App() {
         </section>:<>
           <section className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> RESEARCH JOURNEY</div><h1>{project.title}</h1><p>{stageLabel[project.current_stage]??project.current_stage} · {profile?.formal_program_name??"Program Studi Sarjana Fisika"}, Unhas</p></div><div className="project-count"><span>{projects.length}</span><small>project</small></div></section>
           <section className="journey-track">{steps.map(([label,done],i)=><div className={"journey-track-step "+(done?"done":"")} key={String(label)}><span className="journey-node">{done?<Check size={13}/>: "0"+(i+1)}</span><span>{label}</span></div>)}</section>
-          <nav className="stage-tabs"><button className={view==="discovery"?"active":""} onClick={()=>setView("discovery")} type="button"><MessageCircle size={15}/> Discovery</button><button className={view==="supervisor"?"active":""} disabled={!discovery?.completed} onClick={()=>setView("supervisor")} type="button"><ClipboardCheck size={15}/> Pembimbing</button><button className={view==="proposal"?"active":""} onClick={()=>setView("proposal")} type="button" disabled={!approved}><FileText size={15}/> Proposal</button></nav>
+          <nav className="stage-tabs"><button className={view==="discovery"?"active":""} onClick={()=>setView("discovery")} type="button"><MessageCircle size={15}/> Discovery</button><button className={view==="supervisor"?"active":""} disabled={!discovery?.completed} onClick={()=>setView("supervisor")} type="button"><ClipboardCheck size={15}/> Pembimbing</button><button className={view==="proposal"?"active":""} onClick={()=>setView("proposal")} type="button" disabled={!approved||project.current_stage==="topic_approved"}><FileText size={15}/> Proposal</button></nav>
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
             <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>AVYRA Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">{useAI?"AI":"LOKAL"}</span></div>
             <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
