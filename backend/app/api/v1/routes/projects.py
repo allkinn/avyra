@@ -3,7 +3,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
+from backend.app.models.ai_gateway import AIUsageEvent
+from backend.app.models.conversation import ProjectMessage
+from backend.app.models.supervisor_review import SupervisorReview
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
@@ -56,7 +59,9 @@ def list_projects(
 def get_project(project_id: str, db: Session = Depends(get_db)) -> ResearchProject:
     project = db.get(ResearchProject, project_id)
     if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project tidak ditemukan.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project tidak ditemukan."
+        )
     return project
 
 
@@ -68,7 +73,9 @@ def update_project(
 ) -> ResearchProject:
     project = db.get(ResearchProject, project_id)
     if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project tidak ditemukan.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Project tidak ditemukan."
+        )
 
     changes = payload.model_dump(exclude_unset=True)
     for field, value in changes.items():
@@ -79,3 +86,17 @@ def update_project(
     db.commit()
     db.refresh(project)
     return project
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project(project_id: str, db: Session = Depends(get_db)) -> None:
+    project = get_project(project_id, db)
+    # SQLite connections may have FK enforcement disabled. Mirror the schema
+    # explicitly in one transaction, retaining anonymous usage accounting.
+    for model in (ProjectMessage, SupervisorReview):
+        db.execute(delete(model).where(model.project_id == project_id))
+    db.execute(
+        update(AIUsageEvent).where(AIUsageEvent.project_id == project_id).values(project_id=None)
+    )
+    db.delete(project)
+    db.commit()

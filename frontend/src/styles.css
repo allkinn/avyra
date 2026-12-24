@@ -652,3 +652,62 @@ svg { display: block; }
 .settings-button{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;margin:0 0 12px;padding:0 10px;color:#9aabb9;border:1px solid rgba(145,162,177,.14);border-radius:9px;background:rgba(255,255,255,.02);text-align:left;font-size:11px}
 .settings-button:hover{color:var(--teal);border-color:rgba(98,230,208,.3);background:rgba(98,230,208,.05)}
 @media(max-width:780px){.settings-button{width:40px;justify-content:center;padding:0;margin-bottom:10px}.settings-button span{display:none}}
+
+/* Research workspace */
+.sidebar-projects {grid-template-columns:minmax(0,1fr); margin-bottom:10px}
+.project-row {display:grid; grid-template-columns:minmax(0,1fr) 36px; align-items:center; border:1px solid transparent; border-radius:10px}
+.project-row.current {background:#62e6d012; border-color:#62e6d023}
+.current .project-switcher,.current strong,.more-project:hover {color:var(--teal)}
+.project-switcher svg {flex-shrink:0}
+.more-project,.discovery-dimension button {display:grid;place-items:center;min-height:34px;color:var(--muted);background:transparent;border:none;border-radius:7px}
+.more-project:hover,.discovery-dimension button:hover {background:var(--surface-3)}
+.research-dialog {background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:24px;width:min(410px,94vw);box-shadow:0 20px 90px #0007;font-size:14px;overflow-wrap:anywhere}
+.research-dialog::backdrop {background:#04090fba;backdrop-filter:blur(4px)}
+.research-dialog h2 {font-size:20px;margin:0 0 18px}
+.research-dialog p {font-size:13px;color:var(--muted);line-height:1.6}
+.research-dialog strong {color:var(--text)}
+.research-dialog input,.research-dialog button {display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:9px;background:var(--surface-2);color:var(--text)}
+.research-dialog input {background:var(--bg)}
+.research-dialog button:hover {background:var(--surface-3)}
+.research-dialog .remove,.research-dialog [role=alert] {color:#ff92a1}
+.dialog-controls {display:flex;gap:10px;margin-top:14px}
+.dialog-controls button {justify-content:center}
+.dialog-controls .remove {background:#842d40;color:white}
+.dialog-controls .confirm {background:var(--teal);color:#092527}
+.dialog-controls button:hover {filter:brightness(1.15)}
+.workspace-heading h1,.message-bubble,.discovery-dimension div {overflow-wrap:anywhere;min-width:0}
+.chat-footnote {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.chat-footnote label {display:flex;align-items:center;gap:6px;color:var(--teal);cursor:pointer}
+.chat-footnote input {accent-color:var(--teal)}
+.discovery-dimension button {margin-left:auto;font-size:11px;color:var(--teal)}
+.discovery-dimension small {color:#a2b4c1;font-size:11px}
+.discovery-dimension strong {font-size:12px}
+.message-bubble,.chat-composer textarea {font-size:13px}
+@media (max-width:780px) {
+  .app-shell {display:block}
+  .sidebar {position:static;width:100%;min-height:0;padding:10px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;border-bottom:1px solid var(--line)}
+  .sidebar-spacer {display:none}
+  .brand,.settings-button {padding:0;margin:0}
+  .sidebar-projects {grid-area:1/2;max-height:140px;overflow:auto;margin:0;flex:none}
+  .project-row {min-width:0}
+  .project-switcher span {display:block}
+  .new-project-button {display:flex;margin:0;order:-1}
+  .main-area {margin:0;width:100%}
+  .topbar {position:static;height:42px}
+  .content-wrap {padding-top:14px}
+  .workspace-heading {margin-bottom:12px}
+  .chat-composer textarea {font-size:16px}
+  .stage-tabs {overflow:auto}
+  .stage-tabs button {padding:10px 6px;font-size:11px}
+  .workspace-heading>div {min-width:0}
+  .chat-panel {min-height:0}
+  .chat-messages {min-height:240px;max-height:45dvh;flex:auto;padding:12px}
+  .chat-panel-header {padding:12px}
+  .message-bubble {max-width:90%}
+  .discovery-complete {flex-wrap:wrap}
+}
+
+@media (min-width:781px) {
+  .chat-panel {min-height:0}
+  .chat-messages {flex:auto;min-height:0;height:clamp(225px,calc(100dvh - 535px),480px)}
+}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, FolderOpen, GraduationCap, LoaderCircle, MessageCircle, Plus, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, GraduationCap, LoaderCircle, MessageCircle, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from "lucide-react";
+import { ProjectList, ProjectDialog, type ProjectAction } from "./ProjectList";
 import { api } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
@@ -26,22 +27,44 @@ export default function App() {
   const [error,setError]=useState("");
   const [showAISettings,setShowAISettings]=useState(false);
 
+  const [action,setAction]=useState<ProjectAction|null>(null);
+  const [useAI,setUseAI]=useState(false);
+  const chatBox=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const box=chatBox.current;
+    if(!box)return;
+    const latestMessage=()=>{box.scrollTop=box.scrollHeight;};
+    latestMessage();
+    const observer=new ResizeObserver(latestMessage);
+    observer.observe(box);
+    return ()=>observer.disconnect();
+  },[discovery,view]);
+
   const refreshProjects=useCallback(async()=>{const rows=await api.projects();setProjects(rows);return rows;},[]);
   const openProject=useCallback(async(row:ResearchProject)=>{
-    setProject(row);setTopicBrief(row.topic_brief??"");
     const [chat,rounds]=await Promise.all([api.discovery(row.id),api.supervisorReviews(row.id)]);
+    localStorage.setItem("avyra.active",row.id);
+    setMessage("");setFeedback("");setRevisionSummary("");setDecision("changes_requested");setUseAI(false);
+    setProject(row);setTopicBrief(row.topic_brief??"");
     setDiscovery(chat);setReviews(rounds);
-    if(["awaiting_supervisor","supervisor_revision"].includes(row.current_stage))setView("supervisor");
-    else if(["topic_approved","proposal_drafting","proposal_review","completed"].includes(row.current_stage))setView("proposal");
+    if(["awaiting_supervisor","supervisor_revision","topic_approved"].includes(row.current_stage))setView("supervisor");
+    else if(["proposal_drafting","proposal_review","completed"].includes(row.current_stage))setView("proposal");
     else setView("discovery");
   },[]);
+  async function select(row:ResearchProject){
+    if(row.id===project?.id||busy)return;
+    setBusy(true);setError("");
+    try{await openProject(row);}
+    catch(e){setError(e instanceof Error?e.message:"Riset tidak bisa dibuka.");}
+    finally{setBusy(false);}
+  }
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try{
       const [h,profiles,rows]=await Promise.all([api.health(),api.profiles(),api.projects()]);
       setHealth(h);setProfile(profiles.find(x=>x.profile_id==="fisika-elektronika-instrumentasi")??profiles[0]??null);
       setProjects(rows);
-      if(rows.length)await openProject(rows[0]);else{setProject(null);setDiscovery(null);setReviews([]);}
+      if(rows.length)await openProject(rows.find(p=>p.id===localStorage.getItem("avyra.active"))??rows[0]);else{setProject(null);setDiscovery(null);setReviews([]);}
     }catch(e){setHealth(null);setError(e instanceof Error?e.message:"Gagal memuat AVYRA.");}
     finally{setLoading(false);}
   },[openProject]);
@@ -50,17 +73,45 @@ export default function App() {
   const latest=reviews[reviews.length-1];
   const approved=["topic_approved","proposal_drafting","proposal_review","completed"].includes(project?.current_stage??"");
 
-  async function start(){
+  async function saveProject(change:ProjectAction,title:string){
     setBusy(true);setError("");
-    try{const created=await api.createProject(profile?.profile_id??"fisika-elektronika-instrumentasi");await refreshProjects();await openProject(created);setView("discovery");}
-    catch(e){setError(e instanceof Error?e.message:"Tidak dapat memulai.");}
-    finally{setBusy(false);}
+    try{
+      if(change.kind==="create"){
+        const row=await api.createProject(profile?.profile_id??"fisika-elektronika-instrumentasi",title);
+        setProjects([row,...projects]);
+        setAction(null);
+        await select(row);
+      }else if(change.kind==="rename"){
+        const row=await api.renameProject(change.row.id,title);
+        setProjects([row,...projects.filter(p=>p.id!==row.id)]);
+        if(project?.id===row.id)setProject(row);
+      }else if(change.kind==="delete"){
+        await api.deleteProject(change.row.id);
+        const remaining=projects.filter(p=>p.id!==change.row.id);
+        setProjects(remaining);
+        if(project?.id===change.row.id){
+          setProject(null);setDiscovery(null);setReviews([]);setView("discovery");
+          localStorage.removeItem("avyra.active");
+          if(remaining.length)await select(remaining[0]);
+        }
+      }
+    }finally{setBusy(false);}
   }
-  async function send(event:FormEvent){
-    event.preventDefault();if(!project||!message.trim()||busy)return;
+  async function chatTurn(field?:string){
+    if(!project||!discovery||busy||(!field&&!message.trim()))return;
     setBusy(true);setError("");
-    try{const next=await api.sendDiscoveryMessage(project.id,message.trim());setDiscovery(next);setMessage("");const updated=await api.project(project.id);setProject(updated);await refreshProjects();}
-    catch(e){setError(e instanceof Error?e.message:"Pesan gagal disimpan.");}
+    try{
+      const send=(confirmed=false)=>api.sendDiscoveryMessage(project.id,message.trim(),discovery.current_field,useAI,confirmed);
+      let next:DiscoveryState;
+      try{next=field?await api.revisit(project.id,field):await send();}
+      catch(e){
+        if(field||!(e instanceof Error)||!("status" in e)||e.status!==428)throw e;
+        if(!window.confirm("Kirim pesan ini, lima pesan terakhir, dan profil Discovery ke penyedia cloud pilihan lu?"))return;
+        next=await send(true);
+      }
+      setDiscovery(next);setMessage("");
+      const updated=await api.project(project.id);setProject(updated);await refreshProjects();
+    }catch(e){setError(e instanceof Error?e.message:"Pesan gagal disimpan.");}
     finally{setBusy(false);}
   }
   async function submitTopic(event:FormEvent){
@@ -89,7 +140,7 @@ export default function App() {
   }
   const steps=[
     ["Kenali diri",discovery?.completed??false],
-    ["Pilih topik",["topic_exploration","topic_validation","awaiting_supervisor","supervisor_revision","topic_approved","proposal_drafting","proposal_review","completed"].includes(project?.current_stage??"")],
+    ["Pilih topik",["awaiting_supervisor","supervisor_revision","topic_approved","proposal_drafting","proposal_review","completed"].includes(project?.current_stage??"")],
     ["Review pembimbing",approved],
     ["Proposal Bab I–III",["proposal_drafting","proposal_review","completed"].includes(project?.current_stage??"")],
   ];
@@ -98,13 +149,13 @@ export default function App() {
     <aside className="sidebar">
       <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><svg viewBox="0 0 120 120" role="img" aria-label="AVYRA"><path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66"/><path d="M39 72h42" className="brand-crossbar"/><circle cx="60" cy="51" r="5.5"/></svg></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <div className="workspace-label">YOUR WORKSPACE</div>
-      <div className="sidebar-projects">{projects.map(row=><button key={row.id} type="button" className={"project-switcher "+(row.id===project?.id?"selected":"")} onClick={()=>void openProject(row)}><FolderOpen size={15}/><span>{row.title}</span></button>)}<button type="button" className="new-project-button" onClick={()=>void start()} disabled={busy}><Plus size={15}/> Mulai dari nol</button></div>
+      <ProjectList projects={projects} active={project?.id} disabled={busy||loading} select={select} edit={setAction}/>
       <button type="button" className="settings-button" onClick={()=>setShowAISettings(true)}><Settings size={15}/><span>AI Settings</span></button>
       <div className="sidebar-spacer"/>{project?<div className="sidebar-profile"><div className="profile-avatar"><GraduationCap size={17}/></div><div><strong>Fisika · Unhas</strong><small>{profile?.profile_version??"Academic profile"}</small></div></div>:null}
       <div className="sidebar-footer">LOCAL WORKSPACE <span>·</span> PRIVATE BY DEFAULT</div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="breadcrumb"><span>AVYRA</span><ChevronRight size={14}/><strong>{view==="discovery"?"Discovery":view==="supervisor"?"Pembimbing":"Proposal Studio"}</strong></div><div className="topbar-actions"><div className={"api-status "+(health?"connected":"disconnected")}>{health?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{health?"Local API connected":"API offline"}</span></div><button className="icon-button" type="button" onClick={()=>void load()} aria-label="Refresh"><RefreshCw size={15} className={loading?"spin":""}/></button></div></header>
+      <header className="topbar"><div className="breadcrumb"><span>AVYRA</span><ChevronRight size={14}/><strong>{view==="discovery"?"Discovery":view==="supervisor"?"Pembimbing":"Proposal Studio"}</strong></div><div className="topbar-actions"><div className={"api-status "+(health?"connected":"disconnected")}>{health?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{health?"Local API connected":"API offline"}</span></div><button className="icon-button" type="button" onClick={()=>void load()} disabled={loading||busy} aria-label="Refresh"><RefreshCw size={15} className={loading?"spin":""}/></button></div></header>
       <div className="content-wrap">
         {error?<div className="error-banner" role="alert">{error}<button type="button" onClick={()=>setError("")}>Tutup</button></div>:null}
         {!project?<section className="first-visit">
@@ -113,18 +164,47 @@ export default function App() {
           <h1>Belum punya ide TA?<br/><span>Kita cari bareng.</span></h1>
           <p>Lu nggak perlu upload proposal, punya judul, atau tahu metode penelitian dari awal. Ceritain aja apa yang lu suka, apa yang lu bisa, dan kondisi yang lu punya.</p>
           <div className="first-visit-points"><span><Check size={15}/> Mulai dari obrolan santai</span><span><Check size={15}/> Pertimbangkan skill, alat, waktu, dan budget</span><span><Check size={15}/> Usulan topik dibawa ke pembimbing sebelum menulis proposal</span></div>
-          <button type="button" className="primary-button large" onClick={()=>void start()} disabled={busy}>{busy?<LoaderCircle className="spin" size={17}/>:<MessageCircle size={17}/>} {busy?"Menyiapkan percakapan...":"Mulai ngobrol"} <ArrowRight size={16}/></button>
+          <button type="button" className="primary-button large" onClick={()=>setAction({kind:"create"})} disabled={busy||loading}>{busy?<LoaderCircle className="spin" size={17}/>:<MessageCircle size={17}/>} {busy?"Menyiapkan percakapan...":"Mulai ngobrol"} <ArrowRight size={16}/></button>
           <div className="first-visit-note"><ShieldCheck size={15}/> Tidak perlu upload dokumen di tahap awal. Dokumen baru digunakan saat memang dibutuhkan.</div>
         </section>:<>
           <section className="workspace-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> RESEARCH JOURNEY</div><h1>{project.title}</h1><p>{stageLabel[project.current_stage]??project.current_stage} · {profile?.formal_program_name??"Program Studi Sarjana Fisika"}, Unhas</p></div><div className="project-count"><span>{projects.length}</span><small>project</small></div></section>
           <section className="journey-track">{steps.map(([label,done],i)=><div className={"journey-track-step "+(done?"done":"")} key={String(label)}><span className="journey-node">{done?<Check size={13}/>: "0"+(i+1)}</span><span>{label}</span></div>)}</section>
-          <nav className="stage-tabs"><button className={view==="discovery"?"active":""} onClick={()=>setView("discovery")} type="button"><MessageCircle size={15}/> Discovery</button><button className={view==="supervisor"?"active":""} onClick={()=>setView("supervisor")} type="button"><ClipboardCheck size={15}/> Pembimbing</button><button className={view==="proposal"?"active":""} onClick={()=>setView("proposal")} type="button" disabled={!approved}><FileText size={15}/> Proposal</button></nav>
+          <nav className="stage-tabs"><button className={view==="discovery"?"active":""} onClick={()=>setView("discovery")} type="button"><MessageCircle size={15}/> Discovery</button><button className={view==="supervisor"?"active":""} disabled={!discovery?.completed} onClick={()=>setView("supervisor")} type="button"><ClipboardCheck size={15}/> Pembimbing</button><button className={view==="proposal"?"active":""} onClick={()=>setView("proposal")} type="button" disabled={!approved}><FileText size={15}/> Proposal</button></nav>
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
-            <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>AVYRA Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">GUIDED CHAT</span></div>
-            <div className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
-            {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Berikutnya kita olah menjadi alternatif topik yang bisa lu diskusikan dengan pembimbing.</span></div><button type="button" onClick={()=>setView("supervisor")}>Lanjut <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={send}><textarea value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}
-            <div className="chat-footnote">Jawaban tersimpan di project lokal. Tidak ada dokumen yang diminta di tahap awal.</div>
-          </div><aside className="discovery-aside"><div className="panel"><div className="section-kicker">YANG KITA GALI</div><h3>Kenali kondisi lu dulu.</h3>{[["01","Minat & rasa ingin tahu","Fenomena atau bidang yang bikin penasaran"],["02","Skill & pengalaman","Praktikum, software, elektronika, coding"],["03","Preferensi metode","Eksperimen, simulasi, instrumentasi"],["04","Fasilitas & akses","Laboratorium, alat, dataset, izin"],["05","Budget & waktu","Batas biaya dan target pengerjaan"],["06","Kendala pribadi","Hal yang perlu dihindari atau diprioritaskan"]].map(([n,t,d])=><div className="discovery-dimension" key={n}><span>{n}</span><div><strong>{t}</strong><small>{d}</small></div></div>)}</div><div className="local-note"><ShieldCheck size={16}/><span>Ini masih discovery chat terarah. Agent untuk sintesis jawaban dan rekomendasi topik berbasis literatur akan ditambahkan setelah fondasi ini.</span></div></aside></section>:null}
+            <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>AVYRA Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">{useAI?"AI":"LOKAL"}</span></div>
+            <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
+            {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Berikutnya kita olah menjadi alternatif topik yang bisa lu diskusikan dengan pembimbing.</span></div><button type="button" onClick={()=>setView("supervisor")}>Lanjut <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={e=>{e.preventDefault();void chatTurn();}}><textarea aria-label="Pesan Discovery" maxLength={4000} readOnly={busy} onKeyDown={e=>{
+              if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void chatTurn();}
+            }} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}
+            {!discovery?.completed&&<div className="chat-footnote">
+              <label><input type="checkbox" checked={useAI} disabled={busy} onChange={e=>setUseAI(e.target.checked)}/> Gunakan model AI</label>
+              <span>{useAI?"Pesan dan profil diproses sesuai AI Settings.":"Panduan lokal · Enter untuk kirim, Shift + Enter untuk baris baru"}</span>
+            </div>}
+          </div>
+          <aside className="discovery-aside"><div className="panel">
+            <div className="section-kicker">PROFIL RISET</div>
+            <h3>{discovery?.completed?"Ringkasan jawaban":"Kenali kondisi lu dulu"}</h3>
+            {[
+              ["interests","Minat","Fenomena atau bidang yang bikin penasaran"],
+              ["skills","Pengalaman","Praktikum, software, elektronika"],
+              ["method_preference","Metode","Eksperimen, simulasi, instrumentasi"],
+              ["facilities","Fasilitas","Laboratorium, alat, data"],
+              ["budget","Anggaran","Batas biaya"],
+              ["timeline","Waktu","Target pengerjaan"],
+              ["constraints","Kendala","Hal yang perlu dihindari"],
+            ].map(([key,title,hint],i)=>{
+              const answer=discovery?.student_context[key];
+              const current=discovery?.current_field===key;
+              return <div className={"discovery-dimension "+(current?"current":"")} key={key}>
+                <span>{answer?<Check size={14}/>:current?"→":"0"+(i+1)}</span>
+                <div><strong>{title}</strong><small>{answer?String(answer):hint}</small></div>
+                {Boolean(answer)&&["discovery","topic_exploration"].includes(project.current_stage)&&
+                  <button disabled={busy} onClick={()=>{
+                    if(window.confirm("Kosongkan jawaban "+title+" dan jawab ulang? Riwayat chat tetap tersimpan."))void chatTurn(key);
+                  }} aria-label={"Ubah "+title}>Ubah</button>}
+              </div>;
+            })}
+          </div><div className="local-note"><ShieldCheck size={16}/><span>Riwayat chat tersimpan lokal. Jawaban yang masih perlu diperjelas belum masuk profil.</span></div></aside></section>:null}
           {view==="supervisor"?<section className="supervisor-layout"><div className="panel supervisor-main"><div className="section-kicker">TOPIC APPROVAL LOOP</div><h2>Diskusi dengan pembimbing</h2><p className="muted-copy">Siapkan ringkasan usulan topik, bawa ke pembimbing, lalu catat keputusan dan masukannya di sini. Ulangi sampai pembimbing menyatakan setuju.</p>
             {["topic_exploration","topic_validation"].includes(project.current_stage)?<form className="topic-brief-form" onSubmit={submitTopic}><label htmlFor="topic-brief">Ringkasan usulan topik untuk pembimbing</label><textarea id="topic-brief" value={topicBrief} onChange={e=>setTopicBrief(e.target.value)} rows={7} placeholder="Tuliskan masalah, objek/fenomena, pendekatan awal, alasan memilih topik, dan fasilitas yang mungkin digunakan."/><button className="primary-button" type="submit" disabled={busy||topicBrief.trim().length<20}>{busy?<LoaderCircle className="spin" size={16}/>:<Send size={16}/>} Ajukan ke pembimbing</button><small>Ini ringkasan ide, bukan proposal Bab I–III.</small></form>:null}
             {project.current_stage==="awaiting_supervisor"?<form className="feedback-form" onSubmit={saveFeedback}><div className="awaiting-banner"><ClipboardCheck size={17}/><div><strong>Menunggu hasil konsultasi</strong><span>Masukkan catatan pembimbing dan keputusan yang benar-benar disampaikan.</span></div></div><label htmlFor="feedback">Catatan pembimbing</label><textarea id="feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="Tempel atau tuliskan catatan pembimbing di sini..."/><label htmlFor="decision">Keputusan pembimbing</label><select id="decision" value={decision} onChange={e=>setDecision(e.target.value as "changes_requested"|"approved")}><option value="changes_requested">Perlu revisi / ada catatan</option><option value="approved">Topik disetujui</option></select><button className="primary-button" type="submit" disabled={busy||feedback.trim().length<3}>{busy?<LoaderCircle className="spin" size={16}/>:<CheckCircle2 size={16}/>} Simpan hasil konsultasi</button><small>AVYRA hanya mencatat hasil yang lu masukkan; aplikasi tidak menghubungi pembimbing.</small></form>:null}
@@ -137,6 +217,7 @@ export default function App() {
         <footer className="page-footer"><span>AVYRA <b>·</b> YOUR AI RESEARCH SUPERVISOR</span><span>{activeCount} ACTIVE PROJECTS · LOCAL DEVELOPMENT</span></footer>
       </div>
     </main>
+    {action&&<ProjectDialog action={action} projects={projects} busy={busy} close={()=>setAction(null)} save={saveProject}/>}
     {showAISettings ? <AISettingsPage onClose={() => setShowAISettings(false)} /> : null}
   </div>;
 }

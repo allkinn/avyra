@@ -29,12 +29,14 @@ Legacy Streamlit and data/litreview.db remain during migration.
 - First visit shows a conversation-first welcome screen; no upload required.
 - Guided prompts collect interests, skills, methods, facilities, budget, timeline, and constraints.
 - Discovery messages and student context persist per project.
+- Clarifications stay in chat without advancing the profile. In offline mode, use `catat: <answer>` to confirm a relevant term the rules missed. Use **Ubah** to reopen a field before supervisor submission.
+- Create named projects and use the sidebar menu to rename or permanently delete one. Deletion removes its chat, profile, and reviews. Usage accounting is retained without the project ID.
 - Students can submit a topic brief to a supervisor.
 - Supervisor feedback rounds are numbered and persisted.
 - Requested revisions can be marked resubmitted, and further rounds can continue.
 - Proposal Studio is locked until topic approval is explicitly reported by the student.
 
-Discovery prompts are currently deterministic, not a fully LLM-driven agent. Topic ranking, literature-backed recommendations, automatic feedback rewriting, and proposal generation remain next implementation stages.
+Discovery uses offline guidance by default. Enable **Gunakan model AI** to route a turn through the Discovery agent in AI Settings. The model receives the current message, excerpts from up to five recent messages, and the project profile. Cloud permission and confirmation follow AI Settings. Topic ranking, literature-backed recommendations, automatic feedback rewriting, and proposal generation remain next implementation stages.
 
 ## Run locally
 Requirements: Python 3.11+ and Node.js 20+.
