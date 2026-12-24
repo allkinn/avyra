@@ -34,7 +34,7 @@ The MVP accepts only loopback URLs (`localhost`, `127.0.0.1`, or `::1`) to avoid
 |---|---|---|
 | OpenAI | Responses API | `GET /v1/models` |
 | Anthropic | Messages API | `GET /v1/models` |
-| Google Gemini | Interactions API with `store=false` | Gemini model listing |
+| Google Gemini | Interactions API with `store=false` (Python SDK `>=2.0,<3.0`) | Gemini model listing |
 | Ollama | Native `/api/chat` | `/api/tags` |
 
 The first adapter release supports model discovery and non-streaming text generation. Streaming, cancellation, images/PDF multimodality, tool execution, and provider-specific structured output are later capabilities. The registry marks capabilities conservatively.
@@ -96,3 +96,8 @@ Swagger documentation: `/docs`.
 7. Add curated model capabilities and versioned pricing; never infer these from model names.
 
 This MVP is local-first, not a public multi-user SaaS service.
+
+
+## Gemini SDK compatibility
+
+The Python dependency is constrained to `google-genai>=2.0,<3.0`. SDK 1.x is not compatible with the current Interactions API steps schema. SDK 3.x is excluded until its major-version migration is reviewed and tested.
