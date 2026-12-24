@@ -44,6 +44,18 @@ class SelectionInput(BaseModel):
     version: int = Field(ge=0)
 
 
+class MatrixInput(BaseModel):
+    doi: str = Field(min_length=5, max_length=300)
+    version: int = Field(ge=0)
+    problem: str = Field(default="", max_length=3000)
+    method: str = Field(default="", max_length=3000)
+    data: str = Field(default="", max_length=3000)
+    findings: str = Field(default="", max_length=3000)
+    limitations: str = Field(default="", max_length=3000)
+    gap: str = Field(default="", max_length=3000)
+    evidence: str = Field(default="", max_length=3000)
+
+
 class RemoveInput(BaseModel):
     doi: str = Field(min_length=5, max_length=300)
     version: int = Field(ge=0)
@@ -184,7 +196,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
             continue
         if doi in by_doi:
             existing = by_doi[doi]
-            for key in ("abstract", "authors", "venue", "year", "is_open_access", "oa_status", "open_access_pdf"):
+            for key in ("abstract", "authors", "venue", "publisher", "year", "is_open_access", "oa_status", "open_access_pdf"):
                 if existing.get(key) in (None, "") and paper.get(key) not in (None, ""):
                     existing[key] = paper[key]
             found_sources = existing.get("sources") or ([existing.get("source")] if existing.get("source") else [])
@@ -199,7 +211,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
             link = ""
         record = {"doi": doi, "number": next_marker, "title": str(paper.get("title") or "")[:1000],
             "authors": str(paper.get("authors") or "")[:1500], "year": paper.get("year"),
-            "venue": str(paper.get("venue") or "")[:500], "abstract": str(paper.get("abstract") or "")[:2500],
+            "venue": str(paper.get("venue") or "")[:500], "publisher": str(paper.get("publisher") or "")[:500], "abstract": str(paper.get("abstract") or "")[:2500],
             "source": str(paper.get("source") or "")[:100], "sources": paper.get("sources") or [paper.get("source") or ""], "is_open_access": paper.get("is_open_access"),
             "oa_status": str(paper.get("oa_status") or "")[:80], "open_access_pdf": link}
         retained.append(record)
@@ -216,6 +228,18 @@ def select_sources(project_id: str, payload: SelectionInput, query: str = "", db
     if len(set(payload.dois)) != len(payload.dois) or not set(payload.dois).issubset(available):
         raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
     return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review=""), query[:300])
+
+
+@router.put("/matrix")
+def update_matrix(project_id: str, payload: MatrixInput, query: str = "", db: Session = Depends(get_db)) -> dict:
+    row = workspace(db, project_id)
+    sources = [dict(source) for source in row.sources]
+    source = next((item for item in sources if item.get("doi") == payload.doi), None)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Sumber tidak ditemukan.")
+    source["matrix"] = {key: getattr(payload, key).strip() for key in
+                        ("problem", "method", "data", "findings", "limitations", "gap", "evidence")}
+    return snapshot(save(db, row, payload.version, sources=sources), query[:300])
 
 
 @router.post("/remove")

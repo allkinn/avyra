@@ -45,3 +45,7 @@
 .literature-next { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 22px; }
 .literature-next button { flex: none; }
 @media (max-width: 600px) { .literature-panel { padding: 16px; } .literature-search, .literature-next, .literature-results-heading { align-items: stretch; flex-direction: column; } .literature-years input { width: 130px; } }
+
+.matrix-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0; }
+.matrix-fields label { display: grid; gap: 5px; color: var(--text); }
+.matrix-fields textarea { min-height: 80px; resize: vertical; padding: 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; }

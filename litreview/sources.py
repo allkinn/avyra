@@ -54,7 +54,7 @@ def _strip_html(value: str | None) -> str:
 def _record(**kwargs: Any) -> dict[str, Any]:
     result = {
         "title": "", "doi": "", "year": None, "publication_date": "", "date_filter_uncertain": False,
-        "authors": "", "venue": "", "abstract": "", "url": "", "source": "",
+        "authors": "", "venue": "", "publisher": "", "abstract": "", "url": "", "source": "",
         "publication_type": "", "is_retracted": False,
         "citation_count": None, "open_access_pdf": "", "source_ids": [],
     }
@@ -100,6 +100,7 @@ def search_openalex(query: str, start_date: date, end_date: date, limit: int, ma
             publication_date=item.get("publication_date") or "",
             authors=", ".join(a for a in authors if a),
             venue=source.get("display_name") or "",
+            publisher=source.get("host_organization_name") or "",
             abstract=_abstract_from_openalex(item.get("abstract_inverted_index")),
             url=item.get("doi") or item.get("id") or "",
             source="OpenAlex",
@@ -116,7 +117,7 @@ def search_openalex(query: str, start_date: date, end_date: date, limit: int, ma
 
 def search_crossref(query: str, start_date: date, end_date: date, limit: int, mailto: str = "") -> list[dict[str, Any]]:
     filters = f"from-pub-date:{start_date.isoformat()},until-pub-date:{end_date.isoformat()},type:journal-article"
-    params = {"query.bibliographic": query, "filter": filters, "rows": min(limit, 100), "select": "DOI,title,author,published,created,container-title,abstract,URL,type,update-to,is-referenced-by-count"}
+    params = {"query.bibliographic": query, "filter": filters, "rows": min(limit, 100), "select": "DOI,title,author,published,created,container-title,publisher,abstract,URL,type,update-to,is-referenced-by-count"}
     if mailto:
         params["mailto"] = mailto
     response = requests.get(CROSSREF_URL, params=params, timeout=35, headers={"User-Agent": f"AVYRA/0.1.0 (mailto:{mailto})" if mailto else "AVYRA/0.1.0"})
@@ -145,6 +146,7 @@ def search_crossref(query: str, start_date: date, end_date: date, limit: int, ma
             publication_date=publication_date,
             authors=", ".join(authors),
             venue=(item.get("container-title") or [""])[0],
+            publisher=item.get("publisher") or "",
             abstract=_strip_html(item.get("abstract")),
             url=item.get("URL") or (f"https://doi.org/{item.get('DOI')}" if item.get("DOI") else ""),
             source="Crossref",
@@ -264,7 +266,7 @@ def deduplicate_papers(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 title_index[title_key] = new
             continue
 
-        for field in ["title", "publication_date", "authors", "venue", "abstract", "url", "publication_type", "open_access_pdf"]:
+        for field in ["title", "publication_date", "authors", "venue", "publisher", "abstract", "url", "publication_type", "open_access_pdf"]:
             if not existing.get(field) and record.get(field):
                 existing[field] = record[field]
         if not existing.get("year") and record.get("year"):

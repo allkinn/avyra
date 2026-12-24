@@ -5,10 +5,12 @@ import "./proposal.css";
 
 type Source = { doi:string; number:number; title:string; authors:string; year:number|null; venue:string; abstract:string };
 type Sections = {bab1:string;bab2:string;bab3:string};
-type ActionKind = "search" | "sources" | "generate" | "save" | "review";
-const progress:Record<ActionKind,string>={search:"Mencari literatur di Crossref...",sources:"Menyimpan pilihan sumber...",generate:"Membuat draf dengan AI. Proses ini bisa memakan waktu...",save:"Menyimpan draf...",review:"Meninjau draf dengan AI..."};
+type ActionKind = "search" | "sources" | "generate" | "save" | "review" | "revision" | "apply" | "decision" | "upload";
+const progress:Record<ActionKind,string>={search:"Mencari literatur di Crossref...",sources:"Menyimpan pilihan sumber...",generate:"Membuat draf dengan AI. Proses ini bisa memakan waktu...",save:"Menyimpan draf...",review:"Meninjau draf dengan AI...",revision:"Menganalisis masukan dan menyusun usulan revisi...",apply:"Menyimpan revisi...",decision:"Menyimpan status proposal...",upload:"Membaca catatan dosen..."};
 
-type Workspace = {version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string};
+type Revision = {feedback:string; analysis:string; questions:string; sections:Sections};
+type RevisionRound = {round:number; at:string; feedback:string; analysis:string; questions:string; chapters:(keyof Sections)[]; before:Sections; after:Sections};
+type Workspace = {version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string; revision_preview:Revision|null; revision_history:RevisionRound[]; proposal_status:string};
 const labels:Record<keyof Sections,string> = {bab1:"BAB I · Pendahuluan",bab2:"BAB II · Tinjauan pustaka",bab3:"BAB III · Metodologi"};
 const empty:Sections={bab1:"",bab2:"",bab3:""};
 
@@ -18,6 +20,8 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
   const [data,setData]=useState<Workspace|null>(null);
   const [sections,setSections]=useState<Sections>(empty);
   const [query,setQuery]=useState("");
+  const [feedback,setFeedback]=useState("");
+  const [chapters,setChapters]=useState<(keyof Sections)[]>([]);
   const [pending,setPending]=useState<ActionKind|null>(null);
   const busy= pending!==null;
   const activeRequest=useRef(false);
@@ -82,6 +86,25 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
       return await run(true);
     }
   }
+  async function revise(version:number) {
+    const run=(confirmed=false)=>request<Workspace>(path+"/revision",json("POST",{version,feedback,confirm_cloud_data_transfer:confirmed}));
+    try{return await run();}catch(e){
+      if(!(e instanceof Error)||!("status" in e)||e.status!==428)throw e;
+      if(!window.confirm("Kirim topik, draf, masukan dosen, serta metadata dan abstrak sumber terpilih ke penyedia AI?"))throw new DOMException("Dibatalkan", "AbortError");
+      return run(true);
+    }
+  }
+  async function uploadFeedback(file:File) {
+    if(activeRequest.current)return;
+    if(feedback.trim()&&!window.confirm("Ganti teks masukan yang sedang ditulis dengan isi dokumen?"))return;
+    activeRequest.current=true;setPending("upload");setError("");setNotice("");
+    try {
+      const response=await fetch(API_BASE_URL+path+"/revision/document?filename="+encodeURIComponent(file.name),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:file});
+      if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(typeof result.detail==="string"?result.detail:"Dokumen gagal dibaca.");}
+      const result=await response.json() as {text:string;filename:string};setFeedback(result.text);setNotice("Dokumen dibaca. Periksa dan sunting catatan sebelum analisis.");
+    }catch(e){setError(e instanceof Error?e.message:"Dokumen gagal dibaca.");}
+    finally{activeRequest.current=false;setPending(null);}
+  }
   function edit(key:keyof Sections,value:string){
     const next={...sections,[key]:value};setSections(next);setDirty(true);
     if(data)cache(next,data.version);
@@ -133,7 +156,18 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     {(Object.keys(labels) as (keyof Sections)[]).map(key=><label className="proposal-section" key={key}>{labels[key]}
       <textarea value={sections[key]} onChange={e=>edit(key,e.target.value)} maxLength={30000} rows={12} readOnly={busy} placeholder="Tulis atau buat draf dengan AI..."/>
     </label>)}
-    <h3>3. Pemeriksaan awal</h3>
+    <h3>3. Revisi berdasarkan masukan dosen</h3>
+    <p>Simpan draf, lalu masukkan catatan dosen. AI akan menyusun analisis dan usulan yang bisa lu periksa per bab sebelum diterapkan.</p>
+    <label className="proposal-section">Unggah catatan dosen (PDF teks, DOCX, atau TXT; maks. 5 MB)<input type="file" accept=".pdf,.docx,.txt" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadFeedback(file);e.target.value="";}}/></label>
+    <label className="proposal-section">Masukan dosen<textarea value={feedback} onChange={e=>setFeedback(e.target.value)} maxLength={8000} rows={5} placeholder="Tuliskan catatan pembimbing..."/></label>
+    <div className="proposal-actions"><button type="button" disabled={busy||stale||dirty||!contentExists||feedback.trim().length<3} onClick={()=>void action("revision",revise,()=>{setChapters([]);return "Usulan siap diperiksa.";})}>{pending==="revision"?<LoaderCircle className="spin" size={16}/>:<Sparkles size={16}/>} Analisis dan buat usulan revisi</button></div>
+    {data.revision_preview&&<div className="proposal-review"><strong>Masukan dosen</strong><p>{data.revision_preview.feedback}</p><strong>Analisis AI</strong><p>{data.revision_preview.analysis}</p>{data.revision_preview.questions&&<><strong>Perlu diklarifikasi</strong><p>{data.revision_preview.questions}</p></>}
+      {(Object.keys(labels) as (keyof Sections)[]).map(k=><details key={k}><summary>{labels[k]} · {sections[k]===data.revision_preview!.sections[k]?"Tidak berubah":"Ada usulan perubahan"}</summary><p>Versi saat ini</p><pre className="revision-text">{sections[k]||"Kosong"}</pre><p>Usulan AI</p><pre className="revision-text">{data.revision_preview!.sections[k]||"Kosong"}</pre><label><input type="checkbox" checked={chapters.includes(k)} onChange={e=>setChapters(e.target.checked?[...chapters,k]:chapters.filter(x=>x!==k))}/> Terapkan bab ini</label></details>)}
+      <button type="button" disabled={busy||dirty||stale||!chapters.length} onClick={()=>void action("apply",v=>request(path+"/revision/apply",json("POST",{version:v,chapters})),"Revisi diterapkan. Versi sebelumnya tersimpan dalam riwayat.",true)}>Terapkan bab terpilih</button>
+    </div>}
+    <h3>Status proposal</h3><p>Status ini dicatat berdasarkan keputusan dosen, terpisah dari status topik.</p><select aria-label="Status proposal" value={data.proposal_status||"draft"} disabled={busy||stale} onChange={e=>void action("decision",v=>request(path+"/decision",json("PUT",{version:v,status:e.target.value})),"Status proposal tersimpan.")}><option value="draft">Draf / belum disetujui</option><option value="revision">Perlu revisi</option><option value="approved">Disetujui dosen</option></select>
+    <h3>Riwayat revisi proposal</h3>{!data.revision_history?.length?<p>Belum ada revisi yang diterapkan.</p>:data.revision_history.map(round=><details className="proposal-review" key={round.round}><summary>Putaran {round.round} · {new Date(round.at).toLocaleString("id-ID")} · {round.chapters.map(k=>labels[k]).join(", ")}</summary><p>Masukan dosen: {round.feedback}</p><p>Analisis AI: {round.analysis}</p>{round.questions&&<p>Klarifikasi: {round.questions}</p>}{round.chapters.map(k=><details key={k}><summary>{labels[k]}</summary><p>Sebelum revisi</p><pre className="revision-text">{round.before[k]}</pre><p>Sesudah revisi</p><pre className="revision-text">{round.after[k]}</pre></details>)}</details>)}
+    <h3>4. Pemeriksaan awal</h3>
     <ul className="proposal-checks">
       {(Object.keys(labels) as (keyof Sections)[]).filter(k=>!sections[k].trim()).map(k=><li key={k}>{labels[k]} masih kosong.</li>)}
       {contentExists&&!cited.length&&<li>Belum ada penanda sitasi sumber seperti [S1] di draf.</li>}

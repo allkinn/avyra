@@ -229,3 +229,20 @@ def test_sciencedirect_download_requires_valid_pdf_and_honors_denial(client, mon
     monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: FakeResponse(200, b"not a pdf"))
     assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"}).status_code == 502
     assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.9999/missing"}).status_code == 404
+
+
+def test_matrix_is_persisted_per_source_and_rejects_stale_updates(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    monkeypatch.setattr(literature, "search_all", lambda *args: ([{"doi": "10.1234/matrix", "title": "Solar", "publisher": "Elsevier", "source": "Crossref"}], []))
+    data = client.post(url + "/search", json={"query": "solar energy", "version": 0}).json()
+    assert data["sources"][0]["publisher"] == "Elsevier"
+    payload = {"doi": "10.1234/matrix", "version": data["version"], "method": "Random Forest", "evidence": "Halaman 3"}
+    response = client.put(url + "/matrix", json=payload)
+    assert response.status_code == 200
+    assert client.get(url).json()["sources"][0]["matrix"]["evidence"] == "Halaman 3"
+    assert client.put(url + "/matrix", json=payload).status_code == 409
+    assert client.put(url + "/matrix", json={**payload, "doi": "10.1234/missing", "version": response.json()["version"]}).status_code == 404

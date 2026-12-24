@@ -19,6 +19,7 @@ def test_topic_checks_and_approval_gate(client):
     assert client.get(root+'/proposal').status_code == 409
     for text in ['sensor suhu','elektronika','eksperimen','laboratorium','500 ribu','empat bulan','tidak ada']:
         client.post(root+'/discovery/messages',json={'content':text})
+    assert client.get(root+'/proposal').status_code == 200
     for topic in ['wleee wleee wleee sensor suhu ini', 'haha haha haha haha']:
         assert client.post(root+'/submit-to-supervisor',json={'topic_brief':topic}).status_code == 422
     assert client.post(root+'/submit-to-supervisor',json={'topic_brief':'Pengukuran suhu menggunakan sensor digital untuk pengamatan lingkungan.'}).status_code == 200
@@ -103,7 +104,7 @@ def test_source_markers_remain_stable_across_searches(client, monkeypatch):
     assert [(s['doi'],s['number']) for s in data['sources']]==[('10.1234/a',1),('10.1234/b',2)]
 
 
-def test_reopen_topic_preserves_old_proposal_but_requires_new_approval(client):
+def test_reopen_topic_preserves_old_proposal_and_keeps_it_accessible(client):
     root = ready(client)
     url = root + '/proposal'
     client.get(url).raise_for_status()
@@ -111,10 +112,49 @@ def test_reopen_topic_preserves_old_proposal_but_requires_new_approval(client):
     client.put(url, json={'version': 0, 'sections': sections}).raise_for_status()
     client.post(root + '/reopen-topic').raise_for_status()
     assert client.get(root).json()['current_stage'] == 'topic_exploration'
-    assert client.get(url).status_code == 409
+    assert client.get(url).json()["sections"] == sections
     assert client.post(root + '/start-proposal').status_code == 409
     client.post(root + '/submit-to-supervisor', json={'topic_brief': 'Evaluasi sensor suhu digital menggunakan alat ukur pembanding terkalibrasi.'}).raise_for_status()
     client.post(root + '/supervisor-reviews', json={'feedback_text': 'Usulan revisi sudah disetujui.', 'decision': 'approved'}).raise_for_status()
     client.post(root + '/start-proposal').raise_for_status()
     assert client.get(url).json()['sections'] == sections
     assert len(client.get(root + '/supervisor-reviews').json()) == 2
+
+
+def test_revision_preview_apply_and_history(client, monkeypatch):
+    import json
+    from backend.app.api.v1.routes import proposal
+    root = ready(client)
+    url = root + "/proposal"
+    original = {"bab1": "Pendahuluan lama", "bab2": "Teori lama", "bab3": "Metode lama"}
+    revised = {**original, "bab3": "Metode pengujian direvisi"}
+    client.put(url, json={"version": 0, "sections": original}).raise_for_status()
+    monkeypatch.setattr(proposal, "generate_text", lambda *args: {"content": json.dumps({"analysis": "Perbaiki pengujian Bab III", "questions": "", "sections": revised})})
+    result = client.post(url + "/revision", json={"version": 1, "feedback": "Perinci pengujian"}).json()
+    assert result["sections"] == original
+    assert result["revision_preview"]["sections"] == revised
+    assert client.post(url + "/revision/apply", json={"version": 1, "chapters": ["bab3"]}).status_code == 409
+    result = client.post(url + "/revision/apply", json={"version": 2, "chapters": ["bab3"]}).json()
+    assert result["sections"] == revised
+    assert result["revision_history"][0]["before"] == original
+    result = client.put(url, json={"version": 3, "sections": original}).json()
+    assert result["revision_history"][0]["after"] == revised
+    assert client.get(url).json()["proposal_status"] == "revision"
+
+
+def test_feedback_document_extraction_and_limits(client):
+    import io
+    from docx import Document
+    root = ready(client)
+    url = root + '/proposal/revision/document?filename='
+    response = client.post(url + 'catatan.txt', content='Perbaiki metode pengujian.'.encode())
+    assert response.status_code == 200
+    assert response.json()['text'] == 'Perbaiki metode pengujian.'
+    doc = Document()
+    doc.add_paragraph('Tambahkan validasi sensor.')
+    data = io.BytesIO()
+    doc.save(data)
+    assert client.post(url + 'catatan.docx', content=data.getvalue()).json()['text'] == 'Tambahkan validasi sensor.'
+    assert client.post(url + 'catatan.txt', content=b'x' * 8001).status_code == 422
+    assert client.post(url + 'catatan.pdf', content=b'bad').status_code == 422
+    assert client.post(url + 'catatan.exe', content=b'text').status_code == 422
