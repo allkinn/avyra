@@ -1,0 +1,10 @@
+.proposal-editor {padding:24px;max-width:1100px;color:var(--text)}
+.proposal-editor h2 {margin:8px 0 12px;font-size:23px}.proposal-editor h3 {margin:28px 0 9px;font-size:15px}.proposal-editor p {color:var(--muted);line-height:1.6;font-size:13px}.proposal-editor strong {color:var(--text)}
+.proposal-editor .proposal-warning {padding:12px;border-radius:8px;background:#43351f;color:#ffdf9c}.proposal-error {color:#ff9b9b!important}.proposal-notice-text {color:var(--teal)!important}
+.proposal-search,.proposal-actions {display:flex;gap:8px;flex-wrap:wrap}.proposal-editor button,.proposal-editor input:not([type=checkbox]),.proposal-editor textarea {border:1px solid var(--line);border-radius:8px;background:#0c161f;color:var(--text);padding:10px;font:inherit}.proposal-editor button {cursor:pointer;color:var(--teal)}.proposal-editor button:disabled {opacity:.5;cursor:not-allowed}.proposal-search input {flex:1;min-width:180px}
+.proposal-sources {max-height:380px;overflow:auto;margin-top:12px}.proposal-source {display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.proposal-source input {align-self:start;accent-color:var(--teal)}.proposal-source span {display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}.proposal-source small {color:var(--muted)}.proposal-editor a {color:var(--teal)}
+.proposal-section {display:grid;gap:8px;margin-top:20px;font-weight:600;font-size:14px}.proposal-section textarea {width:100%;resize:vertical;line-height:1.6;font-weight:normal}.proposal-review {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);line-height:1.6;font-size:13px}.proposal-bibliography {padding-left:20px;line-height:1.7;font-size:13px;overflow-wrap:anywhere}.proposal-bibliography li {margin-bottom:10px}
+
+.proposal-download {border:1px solid var(--line);border-radius:8px;background:#0c161f;color:var(--teal);padding:10px;font-size:13px;text-decoration:none}.proposal-download.disabled {opacity:.5;cursor:not-allowed}
+
+.proposal-checks {padding-left:22px;color:var(--muted);font-size:13px;line-height:1.8}

@@ -5,8 +5,8 @@ import type {
   ResearchProject,
   SupervisorReview,
 } from "../types";
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(API_BASE_URL + path, {
@@ -73,6 +73,7 @@ export const api = {
       path(id) + "/submit-to-supervisor",
       { method: "POST", body: JSON.stringify({ topic_brief: topicBrief }) },
     ),
+  reopenTopic: (id: string) => request<{project_id:string;current_stage:string}>(path(id)+"/reopen-topic", {method:"POST"}),
   supervisorReviews: (id: string) => request<SupervisorReview[]>(path(id) + "/supervisor-reviews"),
   recordSupervisorReview: (id: string, feedbackText: string, decision: "changes_requested" | "approved") =>
     request<SupervisorReview>(path(id) + "/supervisor-reviews", {

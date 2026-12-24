@@ -31,12 +31,13 @@ Legacy Streamlit and data/litreview.db remain during migration.
 - Discovery messages and student context persist per project.
 - Clarifications stay in chat without advancing the profile. In offline mode, use `catat: <answer>` to confirm a relevant term the rules missed. Use **Ubah** to reopen a field before supervisor submission.
 - Create named projects and use the sidebar menu to rename or permanently delete one. Deletion removes its chat, profile, and reviews. Usage accounting is retained without the project ID.
-- Students can submit a topic brief to a supervisor.
+- Students can submit a topic brief to a supervisor, or request an AI check of its clarity. Basic checks reject empty and obvious test input. They do not verify research quality or actual supervisor approval.
+- A submitted or approved topic can be reopened for revision. Earlier approval no longer unlocks progress, while existing reviews and proposal drafts are retained for comparison.
 - Supervisor feedback rounds are numbered and persisted.
 - Requested revisions can be marked resubmitted, and further rounds can continue.
-- Proposal Studio is locked until topic approval is explicitly reported by the student.
+- Proposal Studio is locked until topic approval is explicitly reported by the student. It supports Crossref literature search, selecting sources, AI-generated editable chapters, AI review, saving, and DOCX export.
 
-Discovery uses offline guidance by default. Enable **Gunakan model AI** to route a turn through the Discovery agent in AI Settings. The model receives the current message, excerpts from up to five recent messages, and the project profile. Cloud permission and confirmation follow AI Settings. Topic ranking, literature-backed recommendations, automatic feedback rewriting, and proposal generation remain next implementation stages.
+Discovery uses offline guidance by default. Enable **Gunakan model AI** to route a turn through the Discovery agent in AI Settings. The model receives the current message, excerpts from up to five recent messages, and the project profile. Cloud permission and confirmation follow AI Settings. Topic ranking and automatic feedback rewriting remain future stages. Proposal generation and review need a configured model in AI Settings. Crossref search sends the entered keywords to Crossref. The model receives the topic, student profile, selected source metadata and available abstracts, and supervisor feedback. Cloud processing follows the configured AI permissions and confirmation settings. Review receives the saved draft and selected source metadata and abstracts. Crossref metadata and abstracts do not replace checking full articles, and the proposal template is not yet verified.
 
 ## Run locally
 Requirements: Python 3.11+ and Node.js 20+.
