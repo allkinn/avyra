@@ -6,7 +6,7 @@ import {
   Trash2, Wifi, WifiOff, X,
 } from "lucide-react";
 import { aiSettingsApi } from "./api";
-import type { AIConnection, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
+import type { AIConnection, AIAssignment, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
 import "./ai-settings.css";
 
 interface Props { onClose: () => void; }
