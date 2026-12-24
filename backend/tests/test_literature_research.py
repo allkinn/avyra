@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+from datetime import date
 
 import fitz
 import requests
@@ -125,3 +126,81 @@ def test_sciencedirect_request_uses_backend_credentials_and_maps_metadata(monkey
     assert papers[0]["doi"] == "10.1234/a"
     assert papers[0]["year"] == 2025
     assert papers[0]["is_open_access"] is None
+
+
+def test_year_filter_reaches_providers_and_rejects_invalid_range(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.get(url)
+    calls = []
+    monkeypatch.setattr(literature, "search_all", lambda *args: (calls.append(args) or [], []))
+    monkeypatch.setattr(literature, "search_sciencedirect", lambda *args: calls.append(args) or [])
+    response = client.post(url + "/search", json={"query": "solar microgrid", "version": 0, "year_from": 2020, "year_to": 2024, "use_sciencedirect": True})
+    assert response.status_code == 200
+    assert calls[0][1:3] == (date(2020, 1, 1), date(2024, 12, 31))
+    assert calls[1] == ("solar microgrid", 2020, 2024)
+    bad = client.post(url + "/search", json={"query": "solar microgrid", "version": 1, "year_from": 2024, "year_to": 2020})
+    assert bad.status_code == 422
+    assert len(calls) == 2
+
+
+def test_ris_export_selected_sources_and_single_source(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.get(url)
+    monkeypatch.setattr(literature, "search_all", lambda *a: ([
+        {"doi": "10.1234/a", "title": "Sensor Study", "authors": "Ani, Budi", "year": 2024, "venue": "Journal"},
+        {"doi": "10.1234/b", "title": "Other Study"}], []))
+    client.post(url + "/search", json={"query": "sensor study", "version": 0}).raise_for_status()
+    client.put(url + "/sources", json={"dois": ["10.1234/a"], "version": 1}).raise_for_status()
+    result = client.get(url + "/citations.ris")
+    assert result.status_code == 200
+    assert 'attachment;' in result.headers['content-disposition']
+    assert "TI  - Sensor Study" in result.text and "AU  - Ani" in result.text and "AU  - Budi" in result.text
+    assert "DO  - 10.1234/a" in result.text and "Other Study" not in result.text
+    single = client.get(url + "/citations.ris", params={"doi": "10.1234/b"})
+    assert single.status_code == 200 and "Other Study" in single.text
+    assert client.get(url + "/citations.ris", params={"doi": "10.9999/no"}).status_code == 404
+
+
+def test_sciencedirect_download_requires_valid_pdf_and_honors_denial(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.get(url)
+    monkeypatch.setattr(literature, "search_all", lambda *a: ([{"doi": "10.1234/a", "title": "Paper"}], []))
+    client.post(url + "/search", json={"query": "sensor paper", "version": 0}).raise_for_status()
+    monkeypatch.setenv("ELSEVIER_API_KEY", "private-key")
+
+    class FakeResponse:
+        def __init__(self, status, content):
+            self.status_code = status
+            self.content = content
+        def iter_content(self, chunk_size):
+            yield self.content
+        def close(self):
+            pass
+
+    calls = []
+    def get(endpoint, **kwargs):
+        calls.append((endpoint, kwargs))
+        return FakeResponse(200, b"%PDF-1.4\nexample")
+    monkeypatch.setattr(literature.requests, "get", get)
+    result = client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"})
+    assert result.status_code == 200 and result.content.startswith(b"%PDF-")
+    assert calls[0][1]["headers"]["X-ELS-APIKey"] == "private-key"
+    assert calls[0][1]["allow_redirects"] is False
+    assert "private-key" not in result.text
+    monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: FakeResponse(403, b"forbidden"))
+    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"}).status_code == 403
+    monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: FakeResponse(200, b"not a pdf"))
+    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"}).status_code == 502
+    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.9999/missing"}).status_code == 404

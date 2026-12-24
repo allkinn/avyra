@@ -6,11 +6,12 @@ import re
 import zipfile
 from collections import Counter
 from datetime import date
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import fitz
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
@@ -25,6 +26,7 @@ from litreview.sources import deduplicate_papers, normalize_doi, search_all
 
 router = APIRouter(prefix="/projects/{project_id}/literature", tags=["literature research"])
 MAX_UPLOAD = 5 * 1024 * 1024
+MAX_ARTICLE_PDF = 20 * 1024 * 1024
 STOPWORDS = set("the and for with from that this study research using based system systems using analysis results data a an of in on to is are was as by or we its their paper article method metode penelitian untuk yang dengan dan dari pada adalah suatu serta terhadap dalam secara ini itu telah dapat dilakukan oleh berdasarkan jurnal hasil sebagai pengaruh menggunakan terhadap sistem perancangan pengembangan".split())
 DOI = re.compile(r"10\.\d{4,9}/[^\s<>\"']+")
 
@@ -33,6 +35,8 @@ class SearchInput(BaseModel):
     query: str = Field(min_length=3, max_length=300)
     version: int = Field(ge=0)
     use_sciencedirect: bool = False
+    year_from: int | None = Field(default=None, ge=1900, le=2100)
+    year_to: int | None = Field(default=None, ge=1900, le=2100)
 
 
 class SelectionInput(BaseModel):
@@ -100,7 +104,7 @@ def save(db: Session, row: ProposalWorkspace, version: int, **values) -> Proposa
     return db.get(ProposalWorkspace, row.project_id)
 
 
-def search_sciencedirect(query: str) -> list[dict]:
+def search_sciencedirect(query: str, year_from: int | None = None, year_to: int | None = None) -> list[dict]:
     key = os.getenv("ELSEVIER_API_KEY", "").strip()
     if not key:
         raise ValueError("ScienceDirect belum dikonfigurasi: ELSEVIER_API_KEY tidak tersedia di backend.")
@@ -108,7 +112,10 @@ def search_sciencedirect(query: str) -> list[dict]:
     token = os.getenv("ELSEVIER_INST_TOKEN", "").strip()
     if token:
         headers["X-ELS-Insttoken"] = token
-    response = requests.get("https://api.elsevier.com/content/search/scidir", params={"query": query, "count": 25}, headers=headers, timeout=25)
+    params = {"query": query, "count": 25}
+    if year_from is not None or year_to is not None:
+        params["date"] = f"{year_from or 1900}-{year_to or date.today().year}"
+    response = requests.get("https://api.elsevier.com/content/search/scidir", params=params, headers=headers, timeout=25)
     response.raise_for_status()
     output = []
     for entry in (response.json().get("search-results") or {}).get("entry", []):
@@ -137,15 +144,21 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         raise HTTPException(status_code=422, detail="Masukkan kata kunci penelitian yang jelas.")
     if payload.version != row.version:
         raise HTTPException(status_code=409, detail="Pilihan literatur telah berubah di tab lain. Muat ulang sebelum melanjutkan.")
+    start_year = payload.year_from or 1900
+    end_year = payload.year_to or date.today().year
+    if start_year > end_year:
+        raise HTTPException(status_code=422, detail="Tahun awal tidak boleh lebih besar dari tahun akhir.")
+    start_date = date(start_year, 1, 1)
+    end_date = date(end_year, 12, 31) if payload.year_to else date.today()
     try:
-        papers, warnings = search_all(query, date(1900, 1, 1), date.today(), 25, ["Crossref", "OpenAlex"])
+        papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex"])
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Pencarian literatur gagal. Sumber sebelumnya tetap tersimpan.") from exc
     base_failed = len(warnings) >= 2
     science_succeeded = False
     if payload.use_sciencedirect:
         try:
-            papers.extend(search_sciencedirect(query))
+            papers.extend(search_sciencedirect(query, payload.year_from, payload.year_to))
             science_succeeded = True
         except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
@@ -204,6 +217,76 @@ def remove_source(project_id: str, payload: RemoveInput, query: str = "", db: Se
     return snapshot(save(db, row, payload.version,
         sources=[item for item in row.sources if item.get("doi") != payload.doi],
         selected_dois=[doi for doi in row.selected_dois if doi != payload.doi], review=""), query[:300])
+
+
+def ris_value(value: object) -> str:
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", str(value or "")).strip()
+
+
+@router.get("/citations.ris")
+def export_citations(project_id: str, doi: str | None = None, db: Session = Depends(get_db)) -> Response:
+    row = workspace(db, project_id)
+    wanted = {doi} if doi else set(row.selected_dois)
+    sources = [source for source in row.sources if source.get("doi") in wanted]
+    if not sources:
+        raise HTTPException(status_code=404 if doi else 422, detail="Pilih sumber yang tersedia sebelum mengunduh sitasi.")
+    records = []
+    for source in sources:
+        lines = ["TY  - JOUR"]
+        if source.get("title"):
+            lines.append("TI  - " + ris_value(source["title"]))
+        for author in str(source.get("authors") or "").split(","):
+            if ris_value(author):
+                lines.append("AU  - " + ris_value(author))
+        for field, key in (("PY", "year"), ("JO", "venue"), ("DO", "doi")):
+            if source.get(key):
+                lines.append(field + "  - " + ris_value(source[key]))
+        if source.get("doi"):
+            lines.append("UR  - https://doi.org/" + quote(str(source["doi"]), safe="/"))
+        lines.append("ER  - ")
+        records.append("\r\n".join(lines))
+    return Response(content=("\r\n\r\n".join(records) + "\r\n").encode("utf-8"),
+        media_type="application/x-research-info-systems; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="avyra-referensi.ris"', "Cache-Control": "no-store"})
+
+
+@router.get("/sciencedirect.pdf")
+def download_sciencedirect_pdf(project_id: str, doi: str, db: Session = Depends(get_db)) -> Response:
+    row = workspace(db, project_id)
+    source = next((item for item in row.sources if item.get("doi") == doi), None)
+    if not source or not DOI.fullmatch(doi):
+        raise HTTPException(status_code=404, detail="Sumber tidak ditemukan di riset ini.")
+    key = os.getenv("ELSEVIER_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=409, detail="API ScienceDirect belum dikonfigurasi di backend.")
+    headers = {"X-ELS-APIKey": key, "Accept": "application/pdf"}
+    token = os.getenv("ELSEVIER_INST_TOKEN", "").strip()
+    if token:
+        headers["X-ELS-Insttoken"] = token
+    response = None
+    try:
+        response = requests.get("https://api.elsevier.com/content/article/doi/" + quote(doi, safe=""),
+            headers=headers, timeout=(5, 35), stream=True, allow_redirects=False)
+        if response.status_code in (401, 403):
+            raise HTTPException(status_code=403, detail="ScienceDirect menolak akses PDF. Periksa hak akses API, institusi, dan artikel ini.")
+        if response.status_code == 404:
+            raise HTTPException(status_code=404, detail="PDF tidak ditemukan di ScienceDirect untuk DOI ini.")
+        if not 200 <= response.status_code < 300:
+            raise HTTPException(status_code=502, detail=f"ScienceDirect belum dapat menyediakan PDF (HTTP {response.status_code}).")
+        data = bytearray()
+        for chunk in response.iter_content(chunk_size=65536):
+            data.extend(chunk)
+            if len(data) > MAX_ARTICLE_PDF:
+                raise HTTPException(status_code=413, detail="PDF melebihi batas unduhan 20 MB.")
+        if not data.startswith(b"%PDF-"):
+            raise HTTPException(status_code=502, detail="ScienceDirect tidak mengembalikan PDF yang valid. Coba buka artikel melalui DOI.")
+        return Response(content=bytes(data), media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="avyra-source-{int(source["number"])}.pdf"', "Cache-Control": "no-store"})
+    except requests.RequestException as exc:
+        raise HTTPException(status_code=502, detail="Tidak dapat menghubungi ScienceDirect. Periksa koneksi dan coba lagi.") from exc
+    finally:
+        if response is not None:
+            response.close()
 
 
 @router.post("/document")
