@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Activity, Check, CheckCircle2, Cloud, Cpu, Eye, EyeOff,
+  Activity, AlertCircle, Check, CheckCircle2, Cloud, Cpu, Eye, EyeOff,
   LoaderCircle, LockKeyhole, Plus, RefreshCw, Server, ShieldCheck,
   Trash2, Wifi, WifiOff, X,
 } from "lucide-react";
@@ -115,6 +115,7 @@ export function AISettingsPage({ onClose }: Props) {
     setSaving(true);
     setError("");
     setNotice("");
+    let createdLabel: string | null = null;
     try {
       const created = await aiSettingsApi.createConnection({
         provider,
@@ -123,13 +124,16 @@ export function AISettingsPage({ onClose }: Props) {
         ...(source === "byok" ? { api_key: apiKey.trim() } : {}),
         ...(source === "local" ? { base_url: baseUrl.trim() } : {}),
       });
+      createdLabel = created.label;
       setApiKey("");
       setShowKey(false);
       const tested = await aiSettingsApi.testConnection(created.id);
       setNotice("Koneksi " + created.label + " berhasil diuji. " + tested.models.length + " model terdeteksi.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Koneksi provider belum berhasil ditambahkan.");
+      const message = err instanceof Error ? err.message : "Koneksi provider belum berhasil ditambahkan.";
+      if (createdLabel) await load();
+      setError(createdLabel ? `Koneksi ${createdLabel} tersimpan, tetapi tes gagal. ${message}` : message);
     } finally {
       setSaving(false);
     }
@@ -144,8 +148,9 @@ export function AISettingsPage({ onClose }: Props) {
       setNotice(connection.label + ": " + result.models.length + " model tersedia.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Tes koneksi gagal.");
+      const message = err instanceof Error ? err.message : "Tes koneksi gagal.";
       await load();
+      setError(message);
     } finally {
       setTestingId(null);
     }
@@ -245,7 +250,7 @@ export function AISettingsPage({ onClose }: Props) {
           <button className="ai-close-button" type="button" onClick={onClose} aria-label="Tutup pengaturan"><X size={19} /></button>
         </header>
         <div className="ai-settings-content">
-          {error ? <div className="ai-alert error">{error}</div> : null}
+          {error ? <div className="ai-alert error" role="alert"><AlertCircle size={16}/><span>{error}</span><button type="button" onClick={()=>setError("")}>Tutup</button></div> : null}
           {notice ? <div className="ai-alert success"><CheckCircle2 size={15} />{notice}<button type="button" onClick={() => setNotice("")}>Tutup</button></div> : null}
 
           <section className="ai-section">

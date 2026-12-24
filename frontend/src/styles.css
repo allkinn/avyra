@@ -717,3 +717,5 @@ svg { display: block; }
 .project-heading-actions > button {display:flex;align-items:center;gap:5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:11px}
 .project-heading-actions > button:hover {color:var(--teal);border-color:var(--teal)}
 @media(max-width:780px){.workspace-heading {align-items:start;gap:8px}.project-heading-actions {gap:5px}.project-heading-actions > button {font-size:10px;padding:7px}}
+.error-banner{position:fixed;z-index:45;right:24px;bottom:24px;width:min(410px,calc(100vw - 32px));margin:0;padding:15px;background:#341d24;border-color:#79444e;color:#ffccd1;box-shadow:0 16px 55px #000a;font-size:13px;line-height:1.45}
+@media(max-width:780px){.error-banner{right:16px;bottom:16px}}
