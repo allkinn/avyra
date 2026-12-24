@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, FolderOpen, GraduationCap, LoaderCircle, MessageCircle, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Wifi, WifiOff } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, FolderOpen, GraduationCap, LoaderCircle, MessageCircle, Plus, RefreshCw, Send, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from "lucide-react";
 import { api } from "./lib/api";
+import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
 
 type View = "discovery" | "supervisor" | "proposal";
@@ -23,6 +24,7 @@ export default function App() {
   const [revisionSummary,setRevisionSummary]=useState("");
   const [decision,setDecision]=useState<"changes_requested"|"approved">("changes_requested");
   const [error,setError]=useState("");
+  const [showAISettings,setShowAISettings]=useState(false);
 
   const refreshProjects=useCallback(async()=>{const rows=await api.projects();setProjects(rows);return rows;},[]);
   const openProject=useCallback(async(row:ResearchProject)=>{
@@ -97,6 +99,7 @@ export default function App() {
       <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><svg viewBox="0 0 120 120" role="img" aria-label="AVYRA"><path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66"/><path d="M39 72h42" className="brand-crossbar"/><circle cx="60" cy="51" r="5.5"/></svg></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <div className="workspace-label">YOUR WORKSPACE</div>
       <div className="sidebar-projects">{projects.map(row=><button key={row.id} type="button" className={"project-switcher "+(row.id===project?.id?"selected":"")} onClick={()=>void openProject(row)}><FolderOpen size={15}/><span>{row.title}</span></button>)}<button type="button" className="new-project-button" onClick={()=>void start()} disabled={busy}><Plus size={15}/> Mulai dari nol</button></div>
+      <button type="button" className="settings-button" onClick={()=>setShowAISettings(true)}><Settings size={15}/><span>AI Settings</span></button>
       <div className="sidebar-spacer"/>{project?<div className="sidebar-profile"><div className="profile-avatar"><GraduationCap size={17}/></div><div><strong>Fisika · Unhas</strong><small>{profile?.profile_version??"Academic profile"}</small></div></div>:null}
       <div className="sidebar-footer">LOCAL WORKSPACE <span>·</span> PRIVATE BY DEFAULT</div>
     </aside>
@@ -134,5 +137,6 @@ export default function App() {
         <footer className="page-footer"><span>AVYRA <b>·</b> YOUR AI RESEARCH SUPERVISOR</span><span>{activeCount} ACTIVE PROJECTS · LOCAL DEVELOPMENT</span></footer>
       </div>
     </main>
+    {showAISettings ? <AISettingsPage onClose={() => setShowAISettings(false)} /> : null}
   </div>;
 }
