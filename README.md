@@ -92,6 +92,12 @@ Open **AI Settings** from the left sidebar to add a BYOK or managed connection, 
 **Important MVP boundaries:** this release is local and single-user, without account authentication. BYOK credentials belong to the local installation, not separate student accounts. The UI generation endpoint returns completed text; live output streaming, tool execution, multimodal PDF/image input, autonomous benchmark-based model routing, pricing snapshots, and hard budget enforcement are later work. Never deploy this local API publicly as a multi-user service before authentication, tenant isolation, and cloud secret management are implemented.
 
 ## Academic references
+
+### Literature research before supervision
+
+After Discovery, the literature tab searches Crossref and OpenAlex and ranks saved articles by exact keyword overlap in titles and available abstracts; this is not an AI or semantic relevance score. An optional PDF with a text layer, DOCX, or TXT (up to 5 MB) can be processed locally to suggest search terms; review them before searching. Only the submitted query is sent to metadata providers. Uploaded files and extracted text are not retained. Selected DOI records are shared with Proposal Studio and can be revisited during supervisor revisions. Open-access status comes from source metadata and may be unknown; journal quartile remains unknown until a properly licensed, dated and field-specific source is available.
+
+Optional ScienceDirect search requires `ELSEVIER_API_KEY` in backend `.env` and, where applicable, `ELSEVIER_INST_TOKEN`. API credentials alone do not grant access; verify API and institutional entitlements with Elsevier. This search returns metadata only and does not retrieve full text. Some sources can fail or require provider credentials; partial search results and warnings are displayed. The existing approval and proposal workflow remains compatible with older projects.
 - [Unhas final-project guide](docs/UNHAS_PEDOMAN_TUGAS_AKHIR_2023.md)
 - [Anonymized student proposal analysis](docs/PROPOSAL_SAMPLE_ANALYSIS_FISIKA_UNHAS.md)
 - [Physics instrumentation pilot profile](docs/PILOT_PROFILE_FISIKA_ELEKTRONIKA_INSTRUMENTASI.md)

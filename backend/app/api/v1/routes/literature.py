@@ -1,0 +1,252 @@
+from __future__ import annotations
+
+import io
+import os
+import re
+import zipfile
+from collections import Counter
+from datetime import date
+from urllib.parse import urlparse
+
+import fitz
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from backend.app.api.v1.routes.supervisor import require_project
+from backend.app.core.database import get_db
+from backend.app.models.project import utc_now
+from backend.app.models.proposal import ProposalWorkspace
+from litreview.document import extract_document_text
+from litreview.sources import deduplicate_papers, normalize_doi, search_all
+
+router = APIRouter(prefix="/projects/{project_id}/literature", tags=["literature research"])
+MAX_UPLOAD = 5 * 1024 * 1024
+STOPWORDS = set("the and for with from that this study research using based system systems using analysis results data a an of in on to is are was as by or we its their paper article method metode penelitian untuk yang dengan dan dari pada adalah suatu serta terhadap dalam secara ini itu telah dapat dilakukan oleh berdasarkan jurnal hasil sebagai pengaruh menggunakan terhadap sistem perancangan pengembangan".split())
+DOI = re.compile(r"10\.\d{4,9}/[^\s<>\"']+")
+
+
+class SearchInput(BaseModel):
+    query: str = Field(min_length=3, max_length=300)
+    version: int = Field(ge=0)
+    use_sciencedirect: bool = False
+
+
+class SelectionInput(BaseModel):
+    dois: list[str] = Field(max_length=15)
+    version: int = Field(ge=0)
+
+
+class RemoveInput(BaseModel):
+    doi: str = Field(min_length=5, max_length=300)
+    version: int = Field(ge=0)
+
+
+def terms(text: str) -> list[str]:
+    return [word for word in re.findall(r"[^\W\d_][\w-]{2,}", text.casefold(), re.UNICODE) if word not in STOPWORDS and len(word) <= 40]
+
+
+def rank(source: dict, query: str) -> tuple[int, list[str]]:
+    wanted = list(dict.fromkeys(terms(query)))[:30]
+    title = set(terms(str(source.get("title") or "")))
+    abstract = set(terms(str(source.get("abstract") or "")))
+    matched = [word for word in wanted if word in title or word in abstract]
+    return sum(3 * (word in title) + (word in abstract) for word in wanted), matched
+
+
+def workspace(db: Session, project_id: str) -> ProposalWorkspace:
+    project = require_project(db, project_id)
+    if project.current_stage == "discovery":
+        raise HTTPException(status_code=409, detail="Selesaikan Discovery sebelum membuka riset literatur.")
+    row = db.get(ProposalWorkspace, project_id)
+    if row is None:
+        row = ProposalWorkspace(project_id=project_id, sources=[], selected_dois=[], sections={}, review="", version=0)
+        db.add(row)
+        try:
+            db.commit()
+            db.refresh(row)
+        except IntegrityError:
+            db.rollback()
+            row = db.get(ProposalWorkspace, project_id)
+            if row is None:
+                raise
+    return row
+
+
+def snapshot(row: ProposalWorkspace, query: str = "", warnings: list[str] | None = None) -> dict:
+    sources = []
+    for source in row.sources:
+        score, matches = rank(source, query)
+        sources.append({**source, "relevance_score": score, "matched_terms": matches})
+    if query:
+        sources.sort(key=lambda source: (-source["relevance_score"], source["number"]))
+    return {"version": row.version, "sources": sources, "selected_dois": row.selected_dois,
+            "warnings": warnings or [], "sciencedirect_configured": bool(os.getenv("ELSEVIER_API_KEY", "").strip())}
+
+
+def save(db: Session, row: ProposalWorkspace, version: int, **values) -> ProposalWorkspace:
+    values.update(version=version + 1, updated_at=utc_now())
+    result = db.execute(update(ProposalWorkspace).where(
+        ProposalWorkspace.project_id == row.project_id, ProposalWorkspace.version == version
+    ).values(**values))
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Pilihan literatur telah berubah di tab lain. Muat ulang sebelum melanjutkan.")
+    db.commit()
+    db.expire_all()
+    return db.get(ProposalWorkspace, row.project_id)
+
+
+def search_sciencedirect(query: str) -> list[dict]:
+    key = os.getenv("ELSEVIER_API_KEY", "").strip()
+    if not key:
+        raise ValueError("ScienceDirect belum dikonfigurasi: ELSEVIER_API_KEY tidak tersedia di backend.")
+    headers = {"X-ELS-APIKey": key, "Accept": "application/json"}
+    token = os.getenv("ELSEVIER_INST_TOKEN", "").strip()
+    if token:
+        headers["X-ELS-Insttoken"] = token
+    response = requests.get("https://api.elsevier.com/content/search/scidir", params={"query": query, "count": 25}, headers=headers, timeout=25)
+    response.raise_for_status()
+    output = []
+    for entry in (response.json().get("search-results") or {}).get("entry", []):
+        if not isinstance(entry, dict):
+            continue
+        doi = normalize_doi(entry.get("prism:doi") or "")
+        if not doi:
+            continue
+        date_text = str(entry.get("prism:coverDate") or "")
+        output.append({"doi": doi, "title": entry.get("dc:title") or "", "authors": entry.get("dc:creator") or "",
+            "year": int(date_text[:4]) if date_text[:4].isdigit() else None, "venue": entry.get("prism:publicationName") or "",
+            "abstract": entry.get("dc:description") or "", "source": "ScienceDirect", "is_open_access": None})
+    return output
+
+
+@router.get("")
+def get_literature(project_id: str, query: str = "", db: Session = Depends(get_db)) -> dict:
+    return snapshot(workspace(db, project_id), query[:300])
+
+
+@router.post("/search")
+def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db)) -> dict:
+    row = workspace(db, project_id)
+    query = payload.query.strip()
+    if len(query) < 3 or not terms(query):
+        raise HTTPException(status_code=422, detail="Masukkan kata kunci penelitian yang jelas.")
+    if payload.version != row.version:
+        raise HTTPException(status_code=409, detail="Pilihan literatur telah berubah di tab lain. Muat ulang sebelum melanjutkan.")
+    try:
+        papers, warnings = search_all(query, date(1900, 1, 1), date.today(), 25, ["Crossref", "OpenAlex"])
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Pencarian literatur gagal. Sumber sebelumnya tetap tersimpan.") from exc
+    base_failed = len(warnings) >= 2
+    science_succeeded = False
+    if payload.use_sciencedirect:
+        try:
+            papers.extend(search_sciencedirect(query))
+            science_succeeded = True
+        except (requests.RequestException, ValueError, TypeError, KeyError) as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            warnings.append(f"ScienceDirect: {'HTTP ' + str(status) if status else 'belum tersedia; periksa konfigurasi dan hak akses institusi'}.")
+    if not papers and base_failed and not science_succeeded:
+        raise HTTPException(status_code=502, detail="Pencarian gagal di sumber metadata. Periksa koneksi atau kuota; sumber lama tetap tersimpan.")
+    retained = [dict(x) for x in row.sources]
+    by_doi = {item.get("doi"): item for item in retained}
+    next_marker = max((item.get("number", 0) for item in retained), default=0) + 1
+    for paper in deduplicate_papers(papers):
+        doi = normalize_doi(str(paper.get("doi") or ""))
+        if not DOI.fullmatch(doi) or paper.get("is_retracted"):
+            continue
+        if doi in by_doi:
+            existing = by_doi[doi]
+            for key in ("abstract", "authors", "venue", "year", "is_open_access", "oa_status", "open_access_pdf"):
+                if existing.get(key) in (None, "") and paper.get(key) not in (None, ""):
+                    existing[key] = paper[key]
+            continue
+        if len(retained) >= 100:
+            warnings.append("Batas 100 sumber per riset tercapai.")
+            break
+        link = str(paper.get("open_access_pdf") or "")
+        if urlparse(link).scheme != "https":
+            link = ""
+        record = {"doi": doi, "number": next_marker, "title": str(paper.get("title") or "")[:1000],
+            "authors": str(paper.get("authors") or "")[:1500], "year": paper.get("year"),
+            "venue": str(paper.get("venue") or "")[:500], "abstract": str(paper.get("abstract") or "")[:2500],
+            "source": str(paper.get("source") or "")[:100], "is_open_access": paper.get("is_open_access"),
+            "oa_status": str(paper.get("oa_status") or "")[:80], "open_access_pdf": link}
+        retained.append(record)
+        by_doi[doi] = record
+        next_marker += 1
+    row = save(db, row, payload.version, sources=retained)
+    return snapshot(row, query, warnings)
+
+
+@router.put("/sources")
+def select_sources(project_id: str, payload: SelectionInput, query: str = "", db: Session = Depends(get_db)) -> dict:
+    row = workspace(db, project_id)
+    available = {source["doi"] for source in row.sources}
+    if len(set(payload.dois)) != len(payload.dois) or not set(payload.dois).issubset(available):
+        raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
+    return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review=""), query[:300])
+
+
+@router.post("/remove")
+def remove_source(project_id: str, payload: RemoveInput, query: str = "", db: Session = Depends(get_db)) -> dict:
+    row = workspace(db, project_id)
+    source = next((item for item in row.sources if item.get("doi") == payload.doi), None)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Sumber tidak ditemukan.")
+    combined = "\n".join(str(value) for value in row.sections.values())
+    if re.search(r"\[S" + str(source["number"]) + r"\]", combined, flags=re.I):
+        raise HTTPException(status_code=409, detail="Sumber masih dikutip di draf proposal. Hapus atau ubah sitasinya dahulu.")
+    return snapshot(save(db, row, payload.version,
+        sources=[item for item in row.sources if item.get("doi") != payload.doi],
+        selected_dois=[doi for doi in row.selected_dois if doi != payload.doi], review=""), query[:300])
+
+
+@router.post("/document")
+async def document(project_id: str, request: Request, filename: str = "", db: Session = Depends(get_db)) -> dict:
+    workspace(db, project_id)
+    name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:180]
+    if not name.lower().endswith((".pdf", ".docx", ".txt")):
+        raise HTTPException(status_code=422, detail="Gunakan dokumen PDF, DOCX, atau TXT.")
+    chunks = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_UPLOAD:
+            raise HTTPException(status_code=413, detail="Dokumen terlalu besar. Maksimal 5 MB.")
+        chunks.append(chunk)
+    data = b"".join(chunks)
+    if not data:
+        raise HTTPException(status_code=422, detail="Dokumen kosong.")
+    try:
+        if name.lower().endswith(".docx"):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                if sum(item.file_size for item in archive.infolist()) > 30 * 1024 * 1024:
+                    raise ValueError("Isi DOCX terlalu besar untuk diproses.")
+        if name.lower().endswith(".pdf"):
+            parts = []
+            used = 0
+            with fitz.open(stream=data, filetype="pdf") as pdf:
+                for page in pdf:
+                    part = page.get_text("text")[:150000 - used]
+                    parts.append(part)
+                    used += len(part)
+                    if used >= 150000 or len(parts) >= 100:
+                        break
+            text = "\n".join(parts)
+            if len(text.strip()) < 100:
+                raise ValueError("PDF tidak memiliki cukup teks yang dapat dibaca.")
+        else:
+            text = extract_document_text(name, data)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Dokumen tidak dapat dibaca. Pastikan file valid dan PDF memiliki teks yang bisa disalin.") from exc
+    found = Counter(terms(text[:150000]))
+    suggested = [word for word, _ in found.most_common(12)]
+    if not suggested:
+        raise HTTPException(status_code=422, detail="Tidak ada teks yang bisa digunakan sebagai kata kunci.")
+    return {"filename": name, "suggested_terms": suggested, "characters_used": min(len(text), 150000),
+            "message": "Tinjau dan ubah kata kunci sebelum mencari. Dokumen diproses lokal dan tidak disimpan."}

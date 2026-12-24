@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import io
+
+import fitz
+import requests
+from docx import Document
+
+from backend.tests.test_guided_workflow import complete_discovery, create_project
+
+
+def test_literature_selection_survives_revision_and_becomes_proposal_sources(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    project_id = create_project(client)["id"]
+    root = "/api/v1/projects/" + project_id
+    assert client.get(root + "/literature").status_code == 409
+    complete_discovery(client, project_id)
+    data = client.get(root + "/literature").json()
+    assert data["version"] == 0
+    records = [
+        {"doi": "10.1234/low", "title": "Energy networks", "year": 2022, "source": "Crossref"},
+        {"doi": "10.1234/high", "title": "Solar microgrid systems", "abstract": "Solar energy", "year": 2023, "source": "OpenAlex", "is_open_access": True, "open_access_pdf": "https://example.org/paper"},
+        {"doi": "10.1234/retracted", "title": "Solar microgrid", "is_retracted": True},
+    ]
+    monkeypatch.setattr(literature, "search_all", lambda *args: (records, ["Crossref: HTTP 429"]))
+    response = client.post(root + "/literature/search", json={"query": "solar microgrid", "version": 0})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert [item["doi"] for item in data["sources"]] == ["10.1234/high", "10.1234/low"]
+    assert data["sources"][0]["matched_terms"] == ["solar", "microgrid"]
+    assert data["sources"][0]["is_open_access"] is True
+    assert data["sources"][1]["is_open_access"] is None
+    assert data["warnings"]
+    high_marker = data["sources"][0]["number"]
+    selected = client.put(root + "/literature/sources", json={"dois": ["10.1234/high"], "version": data["version"]})
+    assert selected.status_code == 200
+    assert client.put(root + "/literature/sources", json={"dois": [], "version": 0}).status_code == 409
+    client.post(root + "/submit-to-supervisor", json={"topic_brief": "Pengukuran dan analisis energi pada sistem microgrid tenaga surya."}).raise_for_status()
+    review = client.post(root + "/supervisor-reviews", json={"feedback_text": "Tambahkan referensi tentang pengujian sensor.", "decision": "changes_requested"}).json()
+    assert client.get(root + "/literature").json()["selected_dois"] == ["10.1234/high"]
+    client.post(root + "/supervisor-reviews/" + review["id"] + "/resubmit", json={"revision_summary": "Referensi pengujian sensor sudah ditambahkan."}).raise_for_status()
+    client.post(root + "/supervisor-reviews", json={"feedback_text": "Topik sudah sesuai dan disetujui.", "decision": "approved"}).raise_for_status()
+    client.post(root + "/start-proposal").raise_for_status()
+    proposal = client.get(root + "/proposal").json()
+    assert proposal["selected_dois"] == ["10.1234/high"]
+    assert next(item for item in proposal["sources"] if item["doi"] == "10.1234/high")["number"] == high_marker
+    sections = {"bab1": f"Latar [S{high_marker}]", "bab2": "", "bab3": ""}
+    saved = client.put(root + "/proposal", json={"sections": sections, "version": proposal["version"]}).json()
+    protected = client.post(root + "/literature/remove", json={"doi": "10.1234/high", "version": saved["version"]})
+    assert protected.status_code == 409
+    removed = client.post(root + "/literature/remove", json={"doi": "10.1234/low", "version": saved["version"]})
+    assert removed.status_code == 200
+    assert [item["doi"] for item in removed.json()["sources"]] == ["10.1234/high"]
+
+
+def test_document_extraction_stays_local_and_handles_bad_files(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature/document?filename="
+    monkeypatch.setattr(literature, "search_all", lambda *args: (_ for _ in ()).throw(AssertionError("network called")))
+    response = client.post(url + "idea.txt", content=b"solar microgrid energy sensor solar microgrid inverter")
+    assert response.status_code == 200
+    assert "solar" in response.json()["suggested_terms"]
+    doc = Document()
+    doc.add_paragraph("Sensor monitoring microgrid energy voltage current")
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    assert client.post(url + "idea.docx", content=buffer.getvalue()).status_code == 200
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_text((72, 72), "Microgrid solar energy monitoring. " * 5)
+    assert client.post(url + "idea.pdf", content=pdf.tobytes()).status_code == 200
+    assert client.post(url + "scan.pdf", content=b"invalid").status_code == 422
+    assert client.post(url + "bad.exe", content=b"file").status_code == 422
+    assert client.post(url + "big.txt", content=b"a" * (5 * 1024 * 1024 + 1)).status_code == 413
+
+
+def test_partial_sciencedirect_failure_and_failed_search_do_not_remove_sources(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.get(url)
+    monkeypatch.setenv("ELSEVIER_API_KEY", "secret-key")
+    monkeypatch.setattr(literature, "search_all", lambda *args: ([{"doi": "10.1234/a", "title": "Sensor system"}], []))
+    monkeypatch.setattr(literature, "search_sciencedirect", lambda *args: (_ for _ in ()).throw(requests.ConnectionError("secret-key")))
+    result = client.post(url + "/search", json={"query": "sensor system", "version": 0, "use_sciencedirect": True})
+    assert result.status_code == 200
+    assert "ScienceDirect" in result.json()["warnings"][0]
+    assert "secret-key" not in result.text
+    monkeypatch.setattr(literature, "search_all", lambda *args: ([], ["OpenAlex: failed", "Crossref: failed"]))
+    failed = client.post(url + "/search", json={"query": "sensor system", "version": 1})
+    assert failed.status_code == 502
+    assert client.get(url).json()["sources"][0]["doi"] == "10.1234/a"
+
+
+def test_sciencedirect_request_uses_backend_credentials_and_maps_metadata(monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    monkeypatch.setenv("ELSEVIER_API_KEY", "private-key")
+    monkeypatch.setenv("ELSEVIER_INST_TOKEN", "private-inst-token")
+
+    def get(url, *, params, headers, timeout):
+        assert url == "https://api.elsevier.com/content/search/scidir"
+        assert params["query"] == "microgrid"
+        assert "private-key" not in url and "private-inst-token" not in url
+        assert headers["X-ELS-APIKey"] == "private-key"
+        assert headers["X-ELS-Insttoken"] == "private-inst-token"
+
+        class Result:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"search-results": {"entry": [{"prism:doi": "10.1234/A", "dc:title": "Microgrid", "prism:coverDate": "2025-01-01"}]}}
+
+        return Result()
+
+    monkeypatch.setattr(literature.requests, "get", get)
+    papers = literature.search_sciencedirect("microgrid")
+    assert papers[0]["doi"] == "10.1234/a"
+    assert papers[0]["year"] == 2025
+    assert papers[0]["is_open_access"] is None

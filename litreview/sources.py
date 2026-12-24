@@ -106,6 +106,8 @@ def search_openalex(query: str, start_date: date, end_date: date, limit: int, ma
             publication_type=item.get("type") or "",
             is_retracted=bool(item.get("is_retracted")),
             citation_count=item.get("cited_by_count"),
+            is_open_access=oa.get("is_oa") if isinstance(oa.get("is_oa"), bool) else None,
+            oa_status=oa.get("oa_status") or "",
             open_access_pdf=(oa.get("oa_url") or "") if oa.get("is_oa") else "",
             source_ids=[item.get("id", "")],
         ))
@@ -273,6 +275,9 @@ def deduplicate_papers(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             doi_index[doi] = existing
         if record.get("citation_count") is not None:
             existing["citation_count"] = max(existing.get("citation_count") or 0, record["citation_count"])
+        if existing.get("is_open_access") is None and record.get("is_open_access") is not None:
+            existing["is_open_access"] = record["is_open_access"]
+            existing["oa_status"] = record.get("oa_status") or ""
         existing["is_retracted"] = bool(existing.get("is_retracted") or record.get("is_retracted"))
         source_values = record.get("sources") or [record.get("source", "")]
         existing["sources"] = list(dict.fromkeys(existing.get("sources", []) + [x for x in source_values if x]))
