@@ -5,7 +5,8 @@ import type {
   ResearchProject,
   SupervisorReview,
 } from "../types";
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+const localHostname = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname) ? window.location.hostname : "127.0.0.1";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || `http://${localHostname}:8000/api/v1`;
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {

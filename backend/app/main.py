@@ -16,13 +16,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Accept"],
-)
+
 
 app.include_router(api_router, prefix=API_V1_PREFIX)
 
@@ -71,3 +65,13 @@ async def multiuser_guard(request, call_next):
         return await call_next(request)
     finally:
         current_owner.reset(identity)
+
+
+# CORS must wrap authentication errors as well as successful responses.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
+)

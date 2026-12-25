@@ -75,9 +75,13 @@ def test_multiuser_project_and_ai_isolation(monkeypatch):
     monkeypatch.setenv("AVYRA_COOKIE_SECURE", "false")
     try:
         with TestClient(app) as a, TestClient(app) as b:
-            assert a.get("/api/v1/projects").status_code == 401
+            unauthorized = a.get("/api/v1/projects", headers={"origin":"http://localhost:5173"})
+            assert unauthorized.status_code == 401
+            assert unauthorized.headers["access-control-allow-origin"] == "http://localhost:5173"
+            assert unauthorized.headers["access-control-allow-credentials"] == "true"
             for client, email in [(a,"a@example.org"), (b,"b@example.org")]:
                 assert client.post("/api/v1/account/register", json={"email":email,"name":"Mahasiswa","password":"kata sandi yang panjang"}).status_code == 201
+            assert a.get("/api/v1/account/me").status_code == 200
             created=a.post("/api/v1/projects",json={})
             assert created.status_code == 201, created.text
             pid=created.json()["id"]

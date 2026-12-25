@@ -18,7 +18,10 @@ export function AccountGate({children}:{children:React.ReactNode}) {
   useEffect(()=>{const expired=()=>{setAccount(null);setPassword("");sessionStorage.removeItem("avyra.account.id");setError("Sesi habis. Masuk kembali untuk melanjutkan.");};window.addEventListener("avyra-session-expired",expired);return()=>window.removeEventListener("avyra-session-expired",expired);},[]);
   if(checking)return <div className="account-page">Memuat…</div>;
   if(account) { sessionStorage.setItem("avyra.account.id", account.id); return <AccountContext.Provider value={account}>{children}</AccountContext.Provider>; }
-  return <main className="account-page"><form className="account-card" onSubmit={e=>{e.preventDefault();setBusy(true);setError("");void accountRequest(register?"register":"login",register?{email,password,name}:{email,password}).then(setAccount).catch(e=>setError(e.message)).finally(()=>setBusy(false));}}>
+  return <main className="account-page"><form className="account-card" onSubmit={e=>{e.preventDefault();setBusy(true);setError("");void accountRequest(register?"register":"login",register?{email,password,name}:{email,password}).then(async()=>{
+      try { setAccount(await accountRequest("me")); }
+      catch { setError("Akun berhasil diproses, tapi sesi tidak tersimpan. Pastikan AVYRA dibuka dengan alamat yang sama dengan API dan cookie diizinkan, lalu masuk kembali."); setRegister(false); }
+    }).catch(e=>setError(e.message)).finally(()=>setBusy(false));}}>
     <div className="account-mark">A</div><h1>{register?"Buat akun AVYRA":"Selamat datang di AVYRA"}</h1><p>{register?"Mulai ruang riset lu.":"Masuk untuk melanjutkan riset lu."}</p>
     {register&&<label>Nama<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
     <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" maxLength={254} required/></label>
