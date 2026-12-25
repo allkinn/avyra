@@ -93,8 +93,9 @@ svg { display: block; }
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 10px;
-  letter-spacing: .16em;
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: .01em;
 }
 .workspace-label, .section-kicker, .eyebrow {
   color: #94a8b9;
