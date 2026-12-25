@@ -7,6 +7,7 @@ import { api, request } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
 import { ProfileDialog, readProfileName } from "./features/profile/LocalProfile";
 import { Discussion } from "./features/Discussion";
+import { AIText } from "./components/AIText";
 import { LiteratureResearch } from "./features/literature/LiteratureResearch";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
 
@@ -240,7 +241,7 @@ export default function App() {
           </nav>
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
             <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>AVYRA Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">{useAI?"AI":"LOKAL"}</span></div>
-            <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
+            <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.role==="assistant"?<AIText text={item.content}/>:item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
             {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Belum punya ide atau ingin menguji kelayakannya? Bahas dulu di ruang diskusi.</span></div><button type="button" onClick={()=>setView("discussion")}>Diskusi TA <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={e=>{e.preventDefault();void chatTurn();}}><textarea aria-label="Pesan Discovery" maxLength={4000} readOnly={busy} onKeyDown={e=>{
               if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void chatTurn();}
             }} value={message} onChange={e=>{setMessage(e.target.value);writeDraft(project.id,"message",e.target.value);}} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}

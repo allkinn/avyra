@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Check, FileText, LoaderCircle, Paperclip, ArrowUp, Sparkles, X } from "lucide-react";
 import { request } from "../lib/api";
+import { AIText } from "../components/AIText";
 import "./discussion.css";
 
 const dimensions = {
@@ -117,7 +118,7 @@ export function Discussion({projectId, interest, onLiterature}:Props) {
             {turn.document&&<details><summary>Lihat teks dokumen</summary><div className="idea-excerpt">{turn.document}</div></details>}
           </div></div>
           <div className="idea-reply">
-            <div className="idea-author"><Sparkles size={16}/> AVYRA</div>{turn.reply}
+            <div className="idea-author"><Sparkles size={16}/> AVYRA</div><AIText text={turn.reply}/>
           </div>
         </div>)}
         {busy&&<div role="status" className="idea-wait"><LoaderCircle size={16} className="spin"/>{pending}</div>}

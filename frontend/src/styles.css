@@ -727,3 +727,7 @@ svg { display: block; }
 @media (max-width: 780px) {
   .chat-composer textarea { font-size: 16px; }
 }
+
+.ai-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-text strong { color: #f1f6f8; font-weight: 700; }
+.ai-text code { padding: .12em .35em; border-radius: 4px; background: #ffffff14; font-size: .92em; }
