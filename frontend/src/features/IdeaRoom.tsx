@@ -9,7 +9,7 @@ type Evidence = {
   paper: { doi: string; title: string; venue: string; year?: number; abstract: string; open_access_pdf: string };
 };
 type Turn = {
-  text: string; reply: string; query: string; sources: Evidence[];
+  text: string; reply: string; query: string; searches?: string[]; sources: Evidence[];
   title?: string; problem?: string; alternatives?: string; novelty?: string; test?: string;
 };
 type Room = {
@@ -28,6 +28,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
   const [room, setRoom] = useState<Room>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [retryText, setRetryText] = useState("");
   const [pending, setPending] = useState("");
   const [reload, setReload] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -45,6 +46,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
 
   async function send(text:string) {
     if(!room || pending || !text.trim())return;
+    setRetryText("");
     setPending("Menelaah profil dan menelusuri artikel terbuka…");setError("");
     const submit=(confirmed=false)=>request<Room>(path+"/messages",{
       method:"POST",body:JSON.stringify({version:room.version,text:text.trim(),confirm_cloud_data_transfer:confirmed})
@@ -58,7 +60,10 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
         next=await submit(true);
       }
       setRoom(next);setMessage("");
-    } catch(e){setError((e as Error).message);}
+    } catch(e){
+      if((e as {status?:number}).status!==409)setRetryText(text);
+      setError((e as Error).message);
+    }
     finally{setPending("");}
   }
 
@@ -68,6 +73,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
     if((room.has_selection||room.discussion_version)&&!window.confirm(
       "Mulai arah diskusi baru dan ganti centang literatur dengan tiga artikel ide ini? Riwayat, sumber lama dan draf tetap tersimpan. Tinjau ulang sitasi draf lama."
     ))return;
+    setRetryText("");
     setPending("Membawa ide dan tiga artikel ke Diskusi TA…");setError("");
     try{
       await request(path+"/accept",{method:"POST",body:JSON.stringify({
@@ -84,8 +90,8 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
       {room&&!room.turns.length&&<div className="idea-welcome">
         <div className="idea-symbol"><Lightbulb size={26}/></div>
         <h2>Masalah apa yang bisa lu pecahkan?</h2>
-        <p>Mulai dari minat lu{interest&&<> di <strong>{interest.slice(0,140)}</strong></>} atau ceritakan ide sendiri.
-          Avyra akan membandingkan solusi yang sudah ada dan mencari tiga artikel jurnal terbuka yang saling terkait.</p>
+        {interest.trim()&&<p>Di Discovery, lu bilang “<strong>{interest.trim().slice(0,140)}{interest.trim().length>140?"…":""}</strong>”</p>}
+        <p>Yuk, cari masalah yang cocok sama minat lu atau ceritakan ide sendiri. Avyra akan membandingkan solusi yang ada lewat tiga artikel jurnal terbuka.</p>
         <div className="idea-prompts">
           <button disabled={!!pending} onClick={()=>void send("Cari masalah nyata yang bisa gua teliti berdasarkan minat, bekal dan keterbatasan di Discovery.")}>Cari dari Discovery</button>
           <button disabled={!!pending} onClick={()=>input.current?.focus()}>Gua sudah punya ide</button>
@@ -93,7 +99,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
       </div>}
       {room?.turns.map((t,i)=><article key={i} ref={i===room.turns.length-1?last:null}>
         <div className="idea-user">{t.text}</div>
-        {t.query&&<small>OpenAlex · {t.query}</small>}
+        {t.query&&<small>OpenAlex · {t.searches?.join(" → ") || t.query}</small>}
         {t.title&&<h2>{t.title}</h2>}
         {fields.map(([key,label])=>t[key]&&<div key={key}><h3>{label}</h3><AIText text={t[key]}/></div>)}
         {t.sources.length===3&&<>
@@ -112,10 +118,12 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
       </article>)}
     </div>
     {pending&&<div role="status" className="idea-wait"><LoaderCircle size={16} className="spin"/>{pending}</div>}
-    {error&&<div role="alert" className="discussion-alert">{error} <button disabled={!!pending} onClick={()=>setReload(x=>x+1)}>Muat ulang</button></div>}
+    {error&&<div role="alert" className="discussion-alert">{error} {retryText
+      ? <button disabled={!!pending} onClick={()=>void send(retryText)}>Coba lagi</button>
+      : <button disabled={!!pending} onClick={()=>setReload(x=>x+1)}>Muat ulang</button>}</div>}
     <form onSubmit={e=>{e.preventDefault();void send(message);}}>
       <textarea ref={input} aria-label="Ide atau tanggapan" rows={2} maxLength={2000} disabled={!room||!!pending}
-        value={message} onChange={e=>setMessage(e.target.value)}
+        value={message} onChange={e=>{setMessage(e.target.value);if(retryText){setRetryText("");setError("");}}}
         placeholder={room?.turns.length?"Belum cocok? Ceritakan apa yang ingin diubah…":"Ceritakan ide lu atau masalah yang sering lu temui…"}
         onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(message);}}}/>
       <button className="primary-button" aria-label="Kirim" disabled={!room||!!pending||!message.trim()}><ArrowUp size={18}/></button>

@@ -176,3 +176,79 @@ def test_new_choice_invalidates_old_direction_and_keeps_draft(client, flow, monk
     assert data["seeds"] == [paper(i)["doi"] for i in range(5, 8)]
     assert len(data["sources"]) == 6
     assert not client.get(flow+"/discussion").json()["plan"]
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("robotics, navigation, sensors", "robotics navigation sensors"),
+    ('robotics AND "obstacle avoidance"', "robotics obstacle avoidance"),
+    ("IoT-based robotics (ESP32)", "IoT-based robotics ESP32"),
+    (["mobile robots", "navigation"], "mobile robots navigation"),
+    ("“robotics” OR navigation — sensors", "robotics navigation sensors"),
+    ("", ""),
+])
+def test_robotics_search_formats(raw, expected):
+    assert ideas.search_keywords(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["robot user@example.com", "robot 0812-3456-7890",
+                                 "https://example.com", "NIM 1234567", "AND OR", "robot 12345"])
+def test_rejected_query_never_sent_to_openalex(client, flow, monkeypatch, raw):
+    calls = []
+
+    def invalid(req, db):
+        calls.append(req.confirm_cloud_data_transfer)
+        return {"content": json.dumps({"query": raw, "reply": "Coba robotika"})}
+
+    monkeypatch.setattr(ideas, "generate_text", invalid)
+    monkeypatch.setattr(ideas, "search_all", lambda *a: pytest.fail("unsafe search"))
+    response = client.post(flow+"/ideas/messages", json={"version": 0, "text": "Sistem robotik"})
+    response.raise_for_status()
+    assert calls == [False, False]
+    turn = response.json()["turns"][0]
+    assert not turn["query"] and not turn["sources"] and "Belum ada yang dikirim" in turn["reply"]
+
+
+def test_idea_repair_and_broader_search_after_cloud_confirmation(client, flow, monkeypatch):
+    plans = iter(["robot someone@example.com", 'temperature AND "sensor calibration"'])
+    searches = []
+
+    def generate(req, db):
+        if not req.confirm_cloud_data_transfer:
+            raise ideas.HTTPException(428, "Konfirmasi diperlukan.")
+        if "artikel" in json.loads(req.messages[0].content):
+            return mentor(req, db)
+        return {"content": json.dumps({"query": next(plans), "reply": "Mari teliti suhu."})}
+
+    def search(query, *args):
+        searches.append(query)
+        return ([paper(1), paper(2)] if len(searches) == 1 else [paper(2), paper(3)]), []
+
+    monkeypatch.setattr(ideas, "generate_text", generate)
+    monkeypatch.setattr(ideas, "search_all", search)
+    path = flow+"/ideas/messages"
+    payload = {"version": 0, "text": "Cari dari Discovery"}
+    assert client.post(path, json=payload).status_code == 428
+    assert not searches
+    response = client.post(path, json={**payload, "confirm_cloud_data_transfer": True})
+    response.raise_for_status()
+    turn = response.json()["turns"][0]
+    assert searches == turn["searches"] == [QUERY, "temperature sensor"]
+    assert len({s["paper"]["doi"] for s in turn["sources"]}) == 3
+
+
+def test_robotics_search_no_extra_model_call_or_retry_on_rate_limit(client, flow, monkeypatch):
+    calls = []
+
+    def generate(req, db):
+        calls.append(req.agent_key)
+        return {"content": json.dumps({"query": "robotics, navigation, sensors", "reply": "Coba navigasi."})}
+
+    def search(query, *args):
+        calls.append(query)
+        return [], ["OpenAlex: HTTP 429"]
+
+    monkeypatch.setattr(ideas, "generate_text", generate)
+    monkeypatch.setattr(ideas, "search_all", search)
+    result = client.post(flow+"/ideas/messages", json={"version": 0, "text": "gua suka sistem robotik gitu"})
+    assert result.status_code == 502 and "429" in result.json()["detail"]
+    assert calls == ["topic_research", "robotics navigation sensors"]
