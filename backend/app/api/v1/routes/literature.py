@@ -19,6 +19,7 @@ from backend.app.api.v1.routes.supervisor import require_project
 from backend.app.core.database import get_db
 from backend.app.models.project import utc_now
 from backend.app.models.proposal import ProposalWorkspace
+from backend.app.services.idea_sources import TARGET, eligible, journals, merge_sources, validate_selection
 from backend.app.services.text_upload import read_text_upload
 from litreview.sources import deduplicate_papers, normalize_doi, search_all
 
@@ -96,11 +97,12 @@ def snapshot(row: ProposalWorkspace, query: str = "", warnings: list[str] | None
     sources = []
     for source in row.sources:
         score, matches = rank(source, query)
-        sources.append({**source, "relevance_score": score, "matched_terms": matches})
+        sources.append({**source, "journal_eligible": eligible(source), "relevance_score": score, "matched_terms": matches})
     if query:
         sources.sort(key=lambda source: (-source["relevance_score"], source["number"]))
     return {"version": row.version, "sources": sources,
             "has_draft": any(row.sections.get(k, "").strip() for k in ("bab1", "bab2", "bab3")),
+            "seeds": row.sections.get("_seeds", []), "idea_query": row.sections.get("_idea_query", ""),
             "priority": row.sections.get("_priority", []), "selected_dois": row.selected_dois,
             "warnings": warnings or [], "sciencedirect_configured": False}
 
@@ -157,7 +159,49 @@ def search_sciencedirect(query: str, year_from: int | None = None, year_to: int 
 def get_literature(project_id: str, query: str = "", db: Session = Depends(get_db)) -> dict:
     row = workspace(db, project_id)
     plan = confirmed_plan(db, require_project(db, project_id))
-    return {**snapshot(row, query[:300] or (plan or {}).get("keywords", "")), "direction": plan}
+    return {**snapshot(row, query[:300] or (plan or {}).get("keywords") or row.sections.get("_idea_query", "")), "direction": plan}
+
+
+def guided_search(db, row, payload, query, start, end):
+    papers, warnings = search_all(query, start, end, 60, ["OpenAlex OA"])
+    if warnings and not papers:
+        raise HTTPException(502, warnings[0])
+    seeds = row.sections["_seeds"]
+    excluded = set(row.sections.get("_excluded", []))
+    manual = [d for d in row.selected_dois if d not in seeds and d not in row.sections.get("_priority", [])]
+
+    def matches(p):
+        return (eligible(p) and (not payload.elsevier_only or "elsevier" in (p.get("publisher") or "").lower())
+                and (not (payload.year_from or payload.year_to) or start.year <= (p.get("year") or 0) <= end.year)
+                and rank(p, query)[0] > 0)
+
+    def order(p):
+        score, matched = rank(p, query)
+        # Reward coverage of the search terms and alignment with the original idea.
+        alignment, _ = rank(p, row.sections.get("_idea_query", ""))
+        return (-len(matched), -score, -alignment, -(p.get("year") or 0), p["doi"])
+
+    hits = sorted(filter(matches, journals(papers)), key=order)
+    retained = merge_sources(row.sources, hits)
+    if len(retained) >= 100:
+        warnings.append("Batas 100 sumber tercapai. Hapus hasil yang tidak diperlukan untuk pencarian berikutnya.")
+    if not hits:
+        warnings.append("Tidak ada hasil baru yang cocok. Pilihan sebelumnya tetap tersimpan.")
+    changes = {}
+    if payload.auto_select and hits:
+        # Include previous searches so a narrower follow-up can complete the set.
+        skip = excluded.union(seeds, manual)
+        pool = [p for p in retained if p["doi"] not in skip and matches(p)]
+        priority = [p["doi"] for p in sorted(pool, key=order)][:TARGET - len(seeds) - len(manual)]
+        chosen = seeds + manual + priority
+        changes["sections"] = {**row.sections, "_priority": priority}
+        if chosen != row.selected_dois:
+            changes.update(selected_dois=chosen, review="")
+            changes["sections"]["_revision_preview"] = None
+    missing = TARGET - len(changes.get("selected_dois", row.selected_dois))
+    if missing:
+        warnings.append(f"Masih kurang {missing} artikel open access. Perluas filter atau tambahkan pilihan secara manual.")
+    return snapshot(save(db, row, payload.version, sources=retained, **changes), query, warnings)
 
 
 @router.post("/search")
@@ -174,6 +218,8 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         raise HTTPException(status_code=422, detail="Tahun awal tidak boleh lebih besar dari tahun akhir.")
     start_date = date(start_year, 1, 1)
     end_date = date(end_year, 12, 31) if payload.year_to else date.today()
+    if row.sections.get("_seeds"):
+        return guided_search(db, row, payload, query, start_date, end_date)
     try:
         papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex"])
     except Exception as exc:
@@ -254,6 +300,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
 
 
 def selection_notes(row, chosen):
+    validate_selection(row, chosen)
     excluded = (set(row.sections.get("_excluded", [])) | set(row.selected_dois)) - set(chosen)
     return {**row.sections, "_revision_preview": None, "_excluded": sorted(excluded),
             "_priority": [d for d in row.sections.get("_priority", []) if d in chosen]}
@@ -287,6 +334,8 @@ def remove_source(project_id: str, payload: RemoveInput, query: str = "", db: Se
     source = next((item for item in row.sources if item.get("doi") == payload.doi), None)
     if source is None:
         raise HTTPException(status_code=404, detail="Sumber tidak ditemukan.")
+    if payload.doi in row.sections.get("_seeds", []):
+        raise HTTPException(409, "Artikel dasar terkait ide aktif. Pilih ide lain di Ruang Ide untuk menggantinya.")
     combined = "\n".join(str(value) for value in row.sections.values())
     if re.search(r"\[S" + str(source["number"]) + r"\]", combined, flags=re.I):
         raise HTTPException(status_code=409, detail="Sumber masih dikutip di draf proposal. Hapus atau ubah sitasinya dahulu.")

@@ -1,3 +1,4 @@
+from backend.app.models.ideas import IdeaRoom
 from backend.app.models.account import Account, AccountSession
 from backend.app.models.discussion import Discussion
 from backend.app.models.ai_gateway import AIAgentAssignment, AIModelCatalog, AIPreference, AIProviderConnection, AIUsageEvent
@@ -8,5 +9,5 @@ from backend.app.models.supervisor_review import SupervisorReview
 
 __all__ = [
     "Account", "AccountSession", "AIAgentAssignment", "AIModelCatalog", "AIPreference", "AIProviderConnection",
-    "AIUsageEvent", "Discussion", "ProjectMessage", "ResearchProject", "SupervisorReview", "ProposalWorkspace",
+    "AIUsageEvent", "Discussion", "IdeaRoom", "ProjectMessage", "ResearchProject", "SupervisorReview", "ProposalWorkspace",
 ]
