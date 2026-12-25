@@ -4,7 +4,7 @@ import re
 from collections import Counter
 import zipfile
 
-import fitz
+import pymupdf
 from fastapi import HTTPException, Request
 
 from litreview.document import clean_text, extract_document_text
@@ -82,7 +82,7 @@ async def read_text_upload(request: Request, filename: str):
                 if sum(item.file_size for item in archive.infolist()) > 30 * 1024 * 1024:
                     raise ValueError("Dokumen terlalu besar.")
         if name.lower().endswith(".pdf"):
-            with fitz.open(stream=data, filetype="pdf") as document:
+            with pymupdf.open(stream=data, filetype="pdf") as document:
                 pages, total = [], 0
                 for page in document:
                     page_text = page.get_text("text")

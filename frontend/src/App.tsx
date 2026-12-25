@@ -205,7 +205,7 @@ export default function App() {
   return <div className={"app-shell"+(sidebarCollapsed?" sidebar-collapsed":"")}>
     {projectsOpen&&<button className="drawer-shade" aria-label="Tutup daftar riset" onClick={()=>setProjectsOpen(false)}/>}
     <aside id="research-sidebar" className={"sidebar"+(projectsOpen?" open":"")}>
-      <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><svg viewBox="0 0 120 120" role="img" aria-label="AVYRA"><path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66"/><path d="M39 72h42" className="brand-crossbar"/><circle cx="60" cy="51" r="5.5"/></svg></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
+      <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><img src="/favicon.svg" alt="" /></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <button className="drawer-close icon-button" aria-label="Tutup menu" onClick={()=>setProjectsOpen(false)}><X size={18}/></button>
       <button type="button" className="sidebar-collapse icon-button" aria-label="Perkecil sidebar" title="Perkecil sidebar" onClick={()=>{setSidebarCollapsed(true);localStorage.setItem("avyra.sidebar.collapsed","true");}}><Menu size={18}/></button>
       <div className="workspace-label">Riset saya</div>

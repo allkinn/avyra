@@ -3,7 +3,7 @@ from __future__ import annotations
 import io
 from datetime import date
 
-import fitz
+import pymupdf
 import requests
 from docx import Document
 
@@ -70,7 +70,7 @@ def test_document_extraction_stays_local_and_handles_bad_files(client, monkeypat
     buffer = io.BytesIO()
     doc.save(buffer)
     assert client.post(url + "idea.docx", content=buffer.getvalue()).status_code == 200
-    pdf = fitz.open()
+    pdf = pymupdf.open()
     page = pdf.new_page()
     page.insert_text((72, 72), "Microgrid solar energy monitoring. " * 5)
     assert client.post(url + "idea.pdf", content=pdf.tobytes()).status_code == 200

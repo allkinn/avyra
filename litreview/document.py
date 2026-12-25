@@ -4,14 +4,14 @@ import io
 import re
 from typing import Iterable
 
-import fitz
+import pymupdf
 from docx import Document
 
 
 def extract_document_text(filename: str, data: bytes) -> str:
     name = filename.lower()
     if name.endswith(".pdf"):
-        doc = fitz.open(stream=data, filetype="pdf")
+        doc = pymupdf.open(stream=data, filetype="pdf")
         pages = [page.get_text("text") for page in doc]
         text = "\n\n".join(pages)
         if len(text.strip()) < 100:
@@ -41,7 +41,7 @@ def clean_text(text: str) -> str:
 
 
 def extract_pdf_pages(data: bytes) -> list[dict[str, object]]:
-    doc = fitz.open(stream=data, filetype="pdf")
+    doc = pymupdf.open(stream=data, filetype="pdf")
     pages: list[dict[str, object]] = []
     for idx, page in enumerate(doc, start=1):
         page_text = clean_text(page.get_text("text"))

@@ -157,9 +157,9 @@ def test_attachment_remains_searchable_after_history_rolls_over():
 
 
 def test_complete_pdf_after_page_100(client):
-    import fitz
+    import pymupdf
     chat = start(client) + "/discussion"
-    with fitz.open() as doc:
+    with pymupdf.open() as doc:
         for i in range(101):
             doc.new_page().insert_text((30, 60), f"Halaman {i+1} " + "teks " * 16)
         response = client.post(chat + "/document?filename=ta.pdf", content=doc.tobytes())
