@@ -10,7 +10,7 @@ const progress:Record<ActionKind,string>={search:"Mencari literatur di Crossref.
 
 type Revision = {feedback:string; analysis:string; questions:string; sections:Sections};
 type RevisionRound = {round:number; at:string; feedback:string; analysis:string; questions:string; chapters:(keyof Sections)[]; before:Sections; after:Sections};
-type Workspace = {direction?:{summary:string}|null;version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string; revision_preview:Revision|null; revision_history:RevisionRound[]; proposal_status:string};
+type Workspace = {seeds:string[];direction?:{summary:string}|null;version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string; revision_preview:Revision|null; revision_history:RevisionRound[]; proposal_status:string};
 const labels:Record<keyof Sections,string> = {bab1:"BAB I · Pendahuluan",bab2:"BAB II · Tinjauan pustaka",bab3:"BAB III · Metodologi"};
 const empty:Sections={bab1:"",bab2:"",bab3:""};
 
@@ -128,13 +128,15 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     </div>}
     {stale&&<p>Salin draf yang terlihat jika diperlukan, lalu muat ulang halaman untuk mengambil versi terbaru.</p>}
     <h3>1. Cari dan pilih literatur</h3>
+    {data.seeds.length===3?<p>Ruang Ide · 3 artikel dasar + {data.selected_dois.length-3}/17 tambahan. Atur pilihan di Literatur dan sepakati arah di Diskusi TA sebelum menyusun draf.</p>:<>
     <p>Kata kunci dikirim ke Crossref saat lu menekan Cari. Mulai dengan kata kunci topik, tanpa data pribadi.</p>
     <form className="proposal-search" onSubmit={e=>{e.preventDefault();void action("search",v=>request(path+"/search",json("POST",{query,version:v})),result=>result.sources.length>data.sources.length?`${result.sources.length-data.sources.length} sumber baru ditemukan.`:"Tidak ada sumber baru. Coba kata kunci lain.");}}>
       <input aria-label="Kata kunci literatur" value={query} maxLength={300} onChange={e=>setQuery(e.target.value)} placeholder="Contoh: solar microgrid fault detection"/>
       <button disabled={busy||stale||query.trim().length<3}>{pending==="search"?<LoaderCircle className="spin" size={16}/>:<Search size={16}/>} {pending==="search"?"Mencari...":"Cari"}</button>
     </form>
-    <div className="proposal-sources">{data.sources.length===0?<p>Belum ada hasil pencarian.</p>:data.sources.map(source=><label key={source.doi} className="proposal-source">
-      <input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={busy||stale} onChange={e=>{
+    </>}
+    <div className="proposal-sources">{data.sources.length===0?<p>Belum ada hasil pencarian.</p>:data.sources.filter(s=>!data.seeds.length||data.selected_dois.includes(s.doi)).map(source=><label key={source.doi} className="proposal-source">
+      <input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={busy||stale||!!data.seeds.length} onChange={e=>{
         const dois=e.target.checked?[...data.selected_dois,source.doi]:data.selected_dois.filter(x=>x!==source.doi);
         void action("sources",v=>request(path+"/sources",json("PUT",{dois,version:v})),"Pilihan sumber disimpan.");
       }}/><span><strong>[S{source.number}] {source.title}</strong><small>{source.authors || "Penulis belum tersedia"} · {source.year||"Tahun belum tersedia"} · {source.venue}</small>
@@ -144,7 +146,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     <h3>2. Susun dan simpan draf</h3>
     <p>Pilih sumber, atur model di AI Settings, lalu buat draf. Penanda [S1] dan seterusnya merujuk pada daftar di atas. Periksa semua klaim dan sitasi. DOCX memakai pedoman tugas akhir sebagai acuan sementara; format khusus proposal prodi perlu dikonfirmasi.</p>
     <div className="proposal-actions">
-      <button type="button" disabled={busy||stale||!data.selected_dois.length} onClick={()=>{
+      <button type="button" disabled={busy||stale||!data.selected_dois.length||(!!data.seeds.length&&(!data.direction||data.selected_dois.length!==20))} onClick={()=>{
         if(contentExists&&!window.confirm("Buat ulang ketiga bab? Draf yang terlihat akan diganti jika AI berhasil."))return;
         void action("generate",v=>runAI("generate",v),"Draf AI dibuat. Periksa dan sunting setiap bab.",true);
       }}>{pending==="generate"?<LoaderCircle className="spin" size={16}/>:<Sparkles size={16}/>} {pending==="generate"?"Membuat draf...":"Buat draf dengan AI"}</button>

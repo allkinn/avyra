@@ -72,13 +72,15 @@ def adapt_query_for_plain_search(query: str) -> str:
     return re.sub(r"\s+", " ", plain).strip()
 
 
-def search_openalex(query: str, start_date: date, end_date: date, limit: int, mailto: str = "") -> list[dict[str, Any]]:
+def search_openalex(query: str, start_date: date, end_date: date, limit: int, mailto: str = "", *, open_journals: bool = False) -> list[dict[str, Any]]:
     params = {
         "search": query,
         "filter": f"from_publication_date:{start_date.isoformat()},to_publication_date:{end_date.isoformat()}",
         "per-page": min(limit, 100),
         "select": "id,doi,title,publication_year,publication_date,authorships,primary_location,abstract_inverted_index,type,is_retracted,cited_by_count,open_access,biblio",
     }
+    if open_journals:
+        params["filter"] += ",is_oa:true,type:article"
     if mailto:
         params["mailto"] = mailto
     openalex_key = os.getenv("OPENALEX_API_KEY", "").strip()
@@ -105,6 +107,7 @@ def search_openalex(query: str, start_date: date, end_date: date, limit: int, ma
             url=item.get("doi") or item.get("id") or "",
             source="OpenAlex",
             publication_type=item.get("type") or "",
+            venue_type=source.get("type") or "",
             is_retracted=bool(item.get("is_retracted")),
             citation_count=item.get("cited_by_count"),
             is_open_access=oa.get("is_oa") if isinstance(oa.get("is_oa"), bool) else None,
@@ -214,6 +217,8 @@ def search_all(query: str, start_date: date, end_date: date, limit: int, enabled
     errors: list[str] = []
     tasks = {}
     with ThreadPoolExecutor(max_workers=2) as pool:
+        if "OpenAlex OA" in enabled_sources:
+            tasks[pool.submit(search_openalex, query, start_date, end_date, limit, mailto, open_journals=True)] = "OpenAlex"
         if "OpenAlex" in enabled_sources:
             tasks[pool.submit(search_openalex, query, start_date, end_date, limit, mailto)] = "OpenAlex"
         if "Crossref" in enabled_sources:

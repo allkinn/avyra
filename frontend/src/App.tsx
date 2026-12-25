@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, UserRound, LoaderCircle, MessageCircle, Menu, PanelLeftOpen, PanelLeftClose, Plus, RefreshCw, Send, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, Lightbulb, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, UserRound, LoaderCircle, MessageCircle, Menu, PanelLeftOpen, PanelLeftClose, Plus, RefreshCw, Send, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
 import { ProposalStudio } from "./features/proposal/ProposalStudio";
 import { ProjectList, ProjectDialog, type ProjectAction } from "./ProjectList";
 import { api, request } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
 import { ProfileDialog, readProfileName } from "./features/profile/LocalProfile";
+import { IdeaRoom } from "./features/IdeaRoom";
 import { Discussion } from "./features/Discussion";
 import { useAccount } from "./features/account/AccountGate";
 import { CitationHistory } from "./features/profile/CitationHistory";
@@ -13,7 +14,7 @@ import { AIText } from "./components/AIText";
 import { LiteratureResearch } from "./features/literature/LiteratureResearch";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
 
-type View = "discovery" | "discussion" | "literature" | "supervisor" | "proposal";
+type View = "discovery" | "ideas" | "discussion" | "literature" | "supervisor" | "proposal";
 const stageLabel: Record<string,string> = { discovery:"Discovery",topic_exploration:"Eksplorasi topik",topic_validation:"Validasi topik",awaiting_supervisor:"Menunggu pembimbing",supervisor_revision:"Perlu revisi",topic_approved:"Topik disetujui",proposal_drafting:"Penyusunan proposal",proposal_review:"Review proposal",completed:"Selesai" };
 
 type DraftField = "message" | "topic" | "feedback" | "revision" | "decision";
@@ -74,7 +75,7 @@ export default function App() {
     setDiscovery(chat);setReviews(rounds);
     if(["awaiting_supervisor","supervisor_revision","topic_approved"].includes(row.current_stage))setView("supervisor");
     else if(["proposal_drafting","proposal_review","completed"].includes(row.current_stage))setView("proposal");
-    else setView(row.current_stage==="topic_exploration"||row.current_stage==="topic_validation"?"discussion":"discovery");
+    else setView(row.current_stage==="topic_exploration"||row.current_stage==="topic_validation"?"ideas":"discovery");
   },[]);
   async function select(row:ResearchProject){
     if(row.id===project?.id||busy)return;
@@ -136,7 +137,7 @@ export default function App() {
         if(!window.confirm("Kirim pesan ini, lima pesan terakhir, dan profil Discovery ke penyedia cloud pilihan lu?"))return;
         next=await send(true);
       }
-      setDiscovery(next);if(!field){setMessage("");writeDraft(project.id,"message","");}
+      setDiscovery(next);if(next.completed)setView("ideas");if(!field){setMessage("");writeDraft(project.id,"message","");}
       const updated=await api.project(project.id);setProject(updated);await refreshProjects();
     }catch(e){setError(e instanceof Error?e.message:"Pesan gagal disimpan.");}
     finally{setBusy(false);}
@@ -191,6 +192,7 @@ export default function App() {
   }
   const tabs = [
     ["discovery", "Discovery", MessageCircle],
+    ["ideas", "Ruang Ide", Lightbulb],
     ["discussion", "Diskusi TA", Sparkles],
     ["literature", "Literatur", BookOpen],
     ["supervisor", "Pembimbing", ClipboardCheck],
@@ -264,7 +266,7 @@ export default function App() {
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
             <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>AVYRA Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">{useAI?"AI":"LOKAL"}</span></div>
             <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.role==="assistant"?<AIText text={item.content}/>:item.content}</div><small>{item.role==="assistant"?"AVYRA":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
-            {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Belum punya ide atau ingin menguji kelayakannya? Bahas dulu di ruang diskusi.</span></div><button type="button" onClick={()=>setView("discussion")}>Diskusi TA <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={e=>{e.preventDefault();void chatTurn();}}><textarea aria-label="Pesan Discovery" maxLength={4000} readOnly={busy} onKeyDown={e=>{
+            {discovery?.completed?<div className="discovery-complete"><CheckCircle2 size={18}/><div><strong>Profil awal sudah terkumpul.</strong><span>Cari masalah atau telaah ide lu dengan tiga artikel terbuka.</span></div><button type="button" onClick={()=>setView("ideas")}>Ruang Ide <ArrowRight size={14}/></button></div>:<form className="chat-composer" onSubmit={e=>{e.preventDefault();void chatTurn();}}><textarea aria-label="Pesan Discovery" maxLength={4000} readOnly={busy} onKeyDown={e=>{
               if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void chatTurn();}
             }} value={message} onChange={e=>{setMessage(e.target.value);writeDraft(project.id,"message",e.target.value);}} placeholder="Ceritakan aja dengan bahasa lu sendiri..." rows={2}/><button type="submit" disabled={busy||!message.trim()} aria-label="Kirim">{busy?<LoaderCircle className="spin" size={17}/>:<Send size={17}/>}</button></form>}
             {!discovery?.completed&&<div className="chat-footnote">
@@ -296,6 +298,8 @@ export default function App() {
               </div>;
             })}
           </div><div className="local-note"><ShieldCheck size={16}/><span>Riwayat chat tersimpan lokal. Jawaban yang masih perlu diperjelas belum masuk profil.</span></div></aside></section>:null}
+          {view==="ideas"&&discovery?.completed&&<IdeaRoom key={project.id} projectId={project.id}
+            interest={String(discovery.student_context.interests||"")} onDiscuss={()=>setView("discussion")}/>}
           {view==="discussion"&&discovery?.completed&&<Discussion key={project.id} projectId={project.id}
             interest={String(discovery.student_context.interests||"")}
             onLiterature={direction=>{

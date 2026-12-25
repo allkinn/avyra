@@ -22,6 +22,7 @@ from backend.app.models.project import ResearchProject
 from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 from litreview.sources import search_crossref
+from backend.app.services.idea_sources import validate_selection
 from backend.app.services.text_upload import MAX_TEXT, MODEL_INPUT, document_context, read_text_upload
 from backend.app.services.proposal_docx import build_proposal_docx, normalize_placeholders
 
@@ -108,7 +109,7 @@ def save(db, row, version, **values):
 
 
 def read(row):
-    return {"project_id": row.project_id, "sources": row.sources, "selected_dois": row.selected_dois, "sections": {k: row.sections.get(k, "") for k in SECTION_KEYS}, "review": row.review, "revision_preview": row.sections.get("_revision_preview"), "revision_history": row.sections.get("_revision_history", []), "proposal_status": row.sections.get("_proposal_status", "draft"), "version": row.version, "updated_at": row.updated_at}
+    return {"seeds": row.sections.get("_seeds", []), "project_id": row.project_id, "sources": row.sources, "selected_dois": row.selected_dois, "sections": {k: row.sections.get(k, "") for k in SECTION_KEYS}, "review": row.review, "revision_preview": row.sections.get("_revision_preview"), "revision_history": row.sections.get("_revision_history", []), "proposal_status": row.sections.get("_proposal_status", "draft"), "version": row.version, "updated_at": row.updated_at}
 
 
 @router.get("")
@@ -216,6 +217,7 @@ def generate(project_id: str, payload: AIRequest, db: Session = Depends(get_db))
     project, row = workspace(db, project_id)
     if payload.first_only and any(row.sections.get(k, "").strip() for k in SECTION_KEYS):
         raise HTTPException(409, "Draf sudah ada. Buka Proposal Studio untuk meninjaunya.")
+    validate_selection(row, row.selected_dois, draft=True)
     refs = selected_sources(row)
     if not refs:
         raise HTTPException(status_code=422, detail="Cari dan pilih sedikitnya satu sumber dahulu.")
@@ -230,6 +232,10 @@ def generate(project_id: str, payload: AIRequest, db: Session = Depends(get_db))
         "Tulislah paragraf akademik substantif sejauh didukung informasi yang ada; untuk informasi spesifik yang belum tersedia gunakan "
         "placeholder yang jelas seperti [Contoh: uraikan lokasi dan periode penelitian], bukan label PERLU DATA atau PERLU VERIFIKASI. "
         "Jika menyebut sumber, gunakan hanya penanda [S1], [S2] dan seterusnya sesuai data yang diberikan; jangan buat daftar pustaka sendiri.")
+    if row.sections.get("_seeds"):
+        if not confirmed_plan(db, project):
+            raise HTTPException(409, "Sepakati arah terbaru di Diskusi TA sebelum membuat draf.")
+        instruction += " Tinjau seluruh 20 referensi. Sintesis tiga artikel pertama sebagai dasar ide. Sitasi hanya klaim yang didukung."
     content = ask_model(db, project, row, payload, "proposal_writer", instruction, {"topik": project.topic_brief, "profil": project.student_context, "masukan_pembimbing": [{"feedback":r.feedback_text,"revision":r.revision_summary} for r in reviews], "sumber_metadata_dan_abstrak":refs})
     try:
         sections = Sections.model_validate_json(content.removeprefix("```json").removesuffix("```").strip())
