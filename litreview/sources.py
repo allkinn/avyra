@@ -165,7 +165,8 @@ def search_crossref(query: str, start_date: date, end_date: date, limit: int, ma
 
 
 def search_semantic_scholar(query: str, start_date: date, end_date: date, limit: int, api_key: str = "") -> list[dict[str, Any]]:
-    fields = "title,year,abstract,authors,venue,publicationDate,externalIds,url,citationCount,openAccessPdf,publicationTypes"
+    fields = ("paperId,title,year,abstract,authors,venue,publicationDate,externalIds,url,"
+              "citationCount,openAccessPdf,isOpenAccess,publicationTypes,journal")
     headers = {"User-Agent": "AVYRA/0.1.0"}
     if api_key:
         headers["x-api-key"] = api_key
@@ -192,6 +193,11 @@ def search_semantic_scholar(query: str, start_date: date, end_date: date, limit:
         date_uncertain = bool(not date_is_exact and (start_boundary_uncertain or end_boundary_uncertain))
         ext = item.get("externalIds") or {}
         pdf = item.get("openAccessPdf") or {}
+        journal = item.get("journal") or {}
+        journal_name = (journal.get("name") or "") if isinstance(journal, dict) else ""
+        publication_types = item.get("publicationTypes") or []
+        is_journal_article = "JournalArticle" in publication_types
+        open_access = item.get("isOpenAccess")
         output.append(_record(
             title=item.get("title") or "",
             doi=ext.get("DOI") or "",
@@ -199,15 +205,45 @@ def search_semantic_scholar(query: str, start_date: date, end_date: date, limit:
             publication_date=pub_date,
             date_filter_uncertain=date_uncertain,
             authors=", ".join(a.get("name", "") for a in item.get("authors", [])[:8]),
-            venue=item.get("venue") or "",
+            venue=journal_name or item.get("venue") or "",
             abstract=item.get("abstract") or "",
             url=item.get("url") or (f"https://doi.org/{ext.get('DOI')}" if ext.get("DOI") else ""),
             source="Semantic Scholar",
-            publication_type=", ".join(item.get("publicationTypes") or []),
+            publication_type="article" if is_journal_article else ", ".join(publication_types),
+            venue_type="journal" if is_journal_article and journal_name else "",
             citation_count=item.get("citationCount"),
+            is_open_access=open_access if isinstance(open_access, bool) else None,
+            oa_status=str(pdf.get("status") or "").lower(),
             open_access_pdf=pdf.get("url") or "",
             source_ids=[item.get("paperId", "")],
         ))
+    return output
+
+
+def search_europe_pmc(query: str, start_date: date, end_date: date, limit: int) -> list[dict[str, Any]]:
+    response = requests.get("https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+        params={"query": query, "format": "json", "resultType": "core", "pageSize": min(limit, 100)},
+        timeout=35, headers={"User-Agent": "Avyra/0.1.0"})
+    response.raise_for_status()
+    output = []
+    for item in response.json().get("resultList", {}).get("result", []):
+        year = _year_from_date(str(item.get("pubYear") or ""))
+        if not year or not start_date.year <= year <= end_date.year:
+            continue
+        doi = normalize_doi(item.get("doi"))
+        pmcid = item.get("pmcid") or ""
+        journal = (item.get("journalInfo") or {}).get("journal") or {}
+        journal_name = journal.get("title") or ""
+        oa = item.get("isOpenAccess")
+        types = (item.get("pubTypeList") or {}).get("pubType") or []
+        is_journal = bool(journal_name and "journal article" in [str(t).lower() for t in types])
+        output.append(_record(title=item.get("title") or "", doi=doi, year=year,
+            authors=item.get("authorString") or "", venue=journal_name,
+            abstract=_strip_html(item.get("abstractText")), source="Europe PMC",
+            publication_type="article" if is_journal else "", venue_type="journal" if is_journal else "",
+            is_open_access=True if oa == "Y" else False if oa == "N" else None,
+            open_access_pdf=f"https://europepmc.org/articles/{pmcid}" if pmcid and oa == "Y" else "",
+            source_ids=[pmcid] if pmcid else []))
     return output
 
 
@@ -217,6 +253,8 @@ def search_all(query: str, start_date: date, end_date: date, limit: int, enabled
     errors: list[str] = []
     tasks = {}
     with ThreadPoolExecutor(max_workers=2) as pool:
+        if "Europe PMC" in enabled_sources:
+            tasks[pool.submit(search_europe_pmc, query, start_date, end_date, limit)] = "Europe PMC"
         if "OpenAlex OA" in enabled_sources:
             tasks[pool.submit(search_openalex, query, start_date, end_date, limit, mailto, open_journals=True)] = "OpenAlex"
         if "OpenAlex" in enabled_sources:
@@ -245,7 +283,11 @@ def search_all(query: str, start_date: date, end_date: date, limit: int, enabled
         except requests.RequestException as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             detail = f"HTTP {status}" if status else "network or provider error"
-            errors.append(f"Semantic Scholar: {detail}. Check provider availability and API limits.")
+            if status == 429:
+                errors.append("Semantic Scholar: HTTP 429. Kuota atau batas permintaan tercapai; "
+                              "coba lagi nanti atau periksa SEMANTIC_SCHOLAR_API_KEY di backend.")
+            else:
+                errors.append(f"Semantic Scholar: {detail}. Check provider availability and API limits.")
         except Exception as exc:
             errors.append(f"Semantic Scholar: {type(exc).__name__}. Check the provider response and retry.")
         # Avoid bursty traffic on the public API.

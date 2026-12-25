@@ -163,8 +163,8 @@ def get_literature(project_id: str, query: str = "", db: Session = Depends(get_d
 
 
 def guided_search(db, row, payload, query, start, end):
-    papers, warnings = search_all(query, start, end, 60, ["OpenAlex OA"])
-    if warnings and not papers:
+    papers, warnings = search_all(query, start, end, 60, ["OpenAlex OA", "Semantic Scholar", "Europe PMC"])
+    if len(warnings) >= 3 and not papers:
         raise HTTPException(502, warnings[0])
     seeds = row.sections["_seeds"]
     excluded = set(row.sections.get("_excluded", []))
@@ -221,10 +221,10 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
     if row.sections.get("_seeds"):
         return guided_search(db, row, payload, query, start_date, end_date)
     try:
-        papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex"])
+        papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex", "Semantic Scholar", "Europe PMC"])
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Pencarian literatur gagal. Sumber sebelumnya tetap tersimpan.") from exc
-    base_failed = len(warnings) >= 2
+    base_failed = len(warnings) >= 4
     science_succeeded = False
     if payload.use_sciencedirect:
         warnings.append("ScienceDirect API dinonaktifkan. Pencarian memakai sumber lain.")

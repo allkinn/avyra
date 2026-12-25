@@ -99,7 +99,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
       </div>}
       {room?.turns.map((t,i)=><article key={i} ref={i===room.turns.length-1?last:null}>
         <div className="idea-user">{t.text}</div>
-        {t.query&&<small>OpenAlex · {t.searches?.join(" → ") || t.query}</small>}
+        {t.query&&<small>Kata kunci pencarian · {t.searches?.join(" → ") || t.query}</small>}
         {t.title&&<h2>{t.title}</h2>}
         {fields.map(([key,label])=>t[key]&&<div key={key}><h3>{label}</h3><AIText text={t[key]}/></div>)}
         {t.sources.length===3&&<>
@@ -128,6 +128,6 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
         onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(message);}}}/>
       <button className="primary-button" aria-label="Kirim" disabled={!room||!!pending||!message.trim()}><ArrowUp size={18}/></button>
     </form>
-    <small>Memakai model AI aktif. Kata kunci hasil AI dikirim ke OpenAlex. Hindari data pribadi.</small>
+    <small>Memakai model AI aktif. Kata kunci hasil AI dikirim ke OpenAlex, Semantic Scholar, dan Europe PMC. Hindari data pribadi.</small>
   </section>;
 }

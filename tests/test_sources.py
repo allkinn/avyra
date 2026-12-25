@@ -50,3 +50,25 @@ def test_provider_error_message_does_not_leak_request_url(monkeypatch) -> None:
     assert errors
     assert "HTTP 401" in errors[0]
     assert "secret-token" not in errors[0]
+
+
+def test_europe_pmc_open_article_and_non_open(monkeypatch):
+    from litreview.sources import search_europe_pmc
+    from backend.app.services.idea_sources import eligible
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            article = {"title": "Solar system", "doi": "10.1234/solar", "pubYear": "2024",
+                       "pmcid": "PMC123456", "isOpenAccess": "Y",
+                       "journalInfo": {"journal": {"title": "Energy Journal"}},
+                       "pubTypeList": {"pubType": ["Journal Article"]}}
+            return {"resultList": {"result": [article, {**article, "isOpenAccess": "N"}]}}
+
+    monkeypatch.setattr("litreview.sources.requests.get", lambda *a, **kw: Response())
+    records = search_europe_pmc("solar", date(2020, 1, 1), date(2025, 12, 31), 20)
+    assert eligible(records[0])
+    assert not eligible(records[1])
+    assert records[0]["source"] == "Europe PMC"

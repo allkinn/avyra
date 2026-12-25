@@ -156,7 +156,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
       <label className="literature-upload"><FileUp size={19}/><span><strong>Gunakan dokumen sebagai titik awal</strong><small>PDF teks, DOCX, atau TXT · maksimal 5 MB · diproses lokal</small></span><input aria-label="Unggah dokumen penelitian" type="file" accept=".pdf,.docx,.txt" disabled={!!pending} onChange={e=>{const file=e.target.files?.[0]; if(file)void upload(file); e.target.value="";}}/></label>
       {fileInfo && <p className="literature-file">{fileInfo}</p>}
       <label htmlFor="literature-query">Kata kunci penelitian</label>
-      <p>Periksa kata kunci sebelum mencari. Kata kunci dikirim ke {guided?"OpenAlex":"Crossref dan OpenAlex"}; isi dokumen tidak dikirim.</p>
+      <p>Periksa kata kunci sebelum mencari. Kata kunci dikirim ke {guided?"OpenAlex, Semantic Scholar, dan Europe PMC":"Crossref, OpenAlex, Semantic Scholar, dan Europe PMC"}; isi dokumen tidak dikirim.</p>
       <div className="literature-years"><label htmlFor="literature-year-from">Tahun awal <small>(opsional)</small><input id="literature-year-from" type="number" min="1900" max="2100" value={yearFrom} disabled={!!pending} onChange={e=>setYearFrom(e.target.value)} placeholder="Contoh: 2020"/></label><label htmlFor="literature-year-to">Tahun akhir <small>(opsional)</small><input id="literature-year-to" type="number" min="1900" max="2100" value={yearTo} disabled={!!pending} onChange={e=>setYearTo(e.target.value)} placeholder="Contoh: 2025"/></label></div>
       <div className="literature-options">
         <label><input type="checkbox" checked={openOnly} disabled={!!pending||guided} onChange={e=>setOpenOnly(e.target.checked)}/> Open access</label>

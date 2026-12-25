@@ -93,7 +93,7 @@ def test_partial_sciencedirect_failure_and_failed_search_do_not_remove_sources(c
     assert result.status_code == 200
     assert "ScienceDirect" in result.json()["warnings"][0]
     assert "secret-key" not in result.text
-    monkeypatch.setattr(literature, "search_all", lambda *args: ([], ["OpenAlex: failed", "Crossref: failed"]))
+    monkeypatch.setattr(literature, "search_all", lambda *args: ([], ["OpenAlex: failed", "Crossref: failed", "Semantic Scholar: failed", "Europe PMC: failed"]))
     failed = client.post(url + "/search", json={"query": "sensor system", "version": 1})
     assert failed.status_code == 502
     assert client.get(url).json()["sources"][0]["doi"] == "10.1234/a"

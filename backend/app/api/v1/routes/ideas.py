@@ -111,8 +111,8 @@ def search_keywords(raw: str | list[str]) -> str | None:
 
 
 def find_articles(query):
-    papers, warnings = search_all(query, date(1900, 1, 1), date.today(), 50, ["OpenAlex OA"])
-    if warnings and not papers:
+    papers, warnings = search_all(query, date(1900, 1, 1), date.today(), 50, ["OpenAlex OA", "Semantic Scholar", "Europe PMC"])
+    if len(warnings) >= 3 and not papers:
         raise HTTPException(502, warnings[0])
 
     def candidates():
@@ -124,13 +124,13 @@ def find_articles(query):
     if not warnings and len(pool) < BASE_COUNT and len(keywords) > 2:
         broader = " ".join(keywords[:2])
         searches.append(broader)
-        more, warnings = search_all(broader, date(1900, 1, 1), date.today(), 50, ["OpenAlex OA"])
-        if warnings and not more:
+        more, warnings = search_all(broader, date(1900, 1, 1), date.today(), 50, ["OpenAlex OA", "Semantic Scholar", "Europe PMC"])
+        if len(warnings) >= 3 and not more:
             raise HTTPException(502, warnings[0])
         papers = papers + more
         pool = candidates()
     pool.sort(key=lambda p: (-rank(p, query)[0], -(p.get("year") or 0), p["doi"]))
-    return pool, searches
+    return pool, searches, warnings
 
 
 def explore(db, pid, payload, profile, history):
@@ -152,7 +152,9 @@ dan spasi saja. Jangan salin identitas dari profil. Jika ragu, tanyakan satu hal
     turn = {"text": payload.text, "reply": plan.reply, "query": query, "sources": []}
     if not query:
         return turn
-    pool, turn["searches"] = find_articles(query)
+    pool, turn["searches"], warnings = find_articles(query)
+    if warnings:
+        turn["reply"] += " Sebagian sumber tidak tersedia: " + "; ".join(warnings)
     if len(pool) < BASE_COUNT:
         turn["reply"] += f" Baru ditemukan {len(pool)} artikel terbuka yang cocok dengan abstrak. Coba perluas topik."
         return turn

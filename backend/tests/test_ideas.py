@@ -90,7 +90,7 @@ def test_manual_replacement_filters_and_protected_seeds(client, flow, monkeypatc
     client.put(lit+"/sources", json={"version": 2, "dois": selected[:-1]}).raise_for_status()
     after = client.post(lit+"/search", json={**query, "version": 3}).json()
     assert selected[-1] not in after["selected_dois"] and len(after["selected_dois"]) == 20
-    monkeypatch.setattr(literature, "search_all", lambda *a: ([], ["OpenAlex: HTTP 429"]))
+    monkeypatch.setattr(literature, "search_all", lambda *a: ([], ["OpenAlex: HTTP 429", "Semantic Scholar: HTTP 429", "Europe PMC: HTTP 429"]))
     assert client.post(lit+"/search", json={**query, "version": 4}).status_code == 502
     assert client.get(lit).json()["selected_dois"] == after["selected_dois"]
 
@@ -245,7 +245,7 @@ def test_robotics_search_no_extra_model_call_or_retry_on_rate_limit(client, flow
 
     def search(query, *args):
         calls.append(query)
-        return [], ["OpenAlex: HTTP 429"]
+        return [], ["OpenAlex: HTTP 429", "Semantic Scholar: HTTP 429", "Europe PMC: HTTP 429"]
 
     monkeypatch.setattr(ideas, "generate_text", generate)
     monkeypatch.setattr(ideas, "search_all", search)
