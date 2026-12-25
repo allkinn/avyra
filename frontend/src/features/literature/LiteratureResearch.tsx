@@ -9,7 +9,8 @@ type Matrix = {problem:string; method:string; data:string; findings:string; limi
 const matrixFields: [keyof Matrix, string][] = [["problem", "Masalah / tujuan"], ["method", "Metode"], ["data", "Objek / data"], ["findings", "Hasil"], ["limitations", "Keterbatasan"], ["gap", "Dugaan celah penelitian"], ["evidence", "Bukti: halaman atau bagian artikel"]];
 
 type Source = { journal_eligible:boolean; doi: string; number: number; title: string; authors: string; year: number | null; venue: string; publisher?: string; matrix?: Matrix; abstract: string; source?: string; sources?: string[]; is_open_access?: boolean | null; oa_status?: string; open_access_pdf?: string; relevance_score?: number; matched_terms?: string[] };
-type Workspace = {seeds:string[];idea_query:string;direction?:Direction|null;priority:string[];has_draft:boolean;version: number; sources: Source[]; selected_dois: string[]; warnings: string[]; sciencedirect_configured: boolean};
+type Readiness = {question:string;comparison:string;supporting:string;opposing:string;feasibility:string;searches:string;next_step:string;status:string};
+type Workspace = {readiness?:Partial<Readiness>;seeds:string[];idea_query:string;direction?:Direction|null;priority:string[];has_draft:boolean;version: number; sources: Source[]; selected_dois: string[]; warnings: string[]; sciencedirect_configured: boolean};
 type DocumentResult = {filename:string; suggested_terms:string[]; message:string};
 
 export function LiteratureResearch({projectId, onContinue, revising, onProposal, onSettings}:{onProposal:()=>void;onSettings:()=>void;projectId:string;onContinue:()=>void;revising:boolean}) {
@@ -145,10 +146,11 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
     <p>Mulai dari kata kunci atau unggah dokumen penelitian. Langkah ini bisa dipakai tanpa model AI.</p>
     <div className="literature-intro"><BookOpen size={19}/><span>Urutan memakai kecocokan kata pada judul dan abstrak yang tersedia. Ini bukan penilaian kualitas atau bukti isi artikel.</span></div>
     {guided&&<div className="literature-intro"><BookOpen size={19}/><div>
-      <strong>{selected}/20 artikel terbuka · 3 dari Ruang Ide + {selected-3}/17 tambahan</strong>
-      <p>{selected===20?"Kuota terpenuhi. Periksa kecocokan artikel sebelum membuat draf.":"Masih perlu "+(20-selected)+" artikel. Cari lagi atau centang hasil lain."} Tiga artikel dasar tetap dipilih di semua filter.</p>
+      <strong>{selected} artikel terpilih · target eksplorasi awal 10–15 yang relevan</strong>
+      <p>Jumlah bukan bukti kebaruan. Bandingkan penelitian terdekat dan periksa artikel lengkap. Tiga artikel dasar tetap dipilih di semua filter.</p>
       {!direction&&<p>Sepakati arah di Diskusi TA untuk membuka pembuatan draf AI.</p>}
     </div></div>}
+    <ReadinessEditor key={data.version} value={data.readiness} disabled={!!pending} onSave={value=>run("readiness",()=>request<Workspace>(path+"/readiness",{method:"PUT",body:JSON.stringify({...value,version:data.version})}))}/>
     <div className="literature-inputs">
       {direction&&<details className="literature-direction"><summary>Arah TA yang disepakati</summary>
         <p>{direction.summary}</p><button type="button" className="secondary-button" disabled={!!pending} onClick={()=>editQuery(direction.keywords)}>Pulihkan kata kunci diskusi</button>
@@ -177,7 +179,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
     {data.warnings.map((warning,i)=><p className="literature-warning" key={i}>{warning}</p>)}
     <div className="literature-results-heading"><div><h3>Hasil literatur</h3><p>{visibleSources.length} ditampilkan dari {data.sources.length} sumber tersimpan · {open} open access · {unknown} status akses belum diketahui · {selected} dipilih</p>{(yearFrom||yearTo)&&<p>Filter menyembunyikan sumber di luar rentang dan sumber yang tahunnya belum diketahui. Sumber pilihan tetap tersimpan.</p>}</div>{selected>0&&<a className="literature-download" onClick={()=>recordCitation(projectId, `${selected} sitasi terpilih`)} href={API_BASE_URL+path+"/citations.ris"} download><Download size={15}/> Unduh {selected} sitasi (RIS)</a>}</div>
     {visibleSources.length===0 ? <div className="literature-empty">{data.sources.length ? "Tidak ada sumber yang cocok. Coba longgarkan filter." : "Belum ada sumber. Cari dengan kata kunci yang menggambarkan topik lu."}</div> : <div className="literature-results">{visibleSources.map(source=><article className="literature-card" key={source.doi}>
-      <label className="literature-card-title"><input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={!!pending||data.seeds.includes(source.doi)||(guided&&selected>=20&&!data.selected_dois.includes(source.doi))} onChange={e=>{const dois=e.target.checked?[...data.selected_dois,source.doi]:data.selected_dois.filter(x=>x!==source.doi);void run("selection",()=>request<Workspace>(path+"/sources?query="+encodeURIComponent(query),{method:"PUT",body:JSON.stringify({dois,version:data.version})}));}}/><strong>[S{source.number}] {source.title||"Judul belum tersedia"}</strong></label>
+      <label className="literature-card-title"><input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={!!pending||data.seeds.includes(source.doi)} onChange={e=>{const dois=e.target.checked?[...data.selected_dois,source.doi]:data.selected_dois.filter(x=>x!==source.doi);void run("selection",()=>request<Workspace>(path+"/sources?query="+encodeURIComponent(query),{method:"PUT",body:JSON.stringify({dois,version:data.version})}));}}/><strong>[S{source.number}] {source.title||"Judul belum tersedia"}</strong></label>
       <div className="literature-card-body"><p>{source.authors||"Penulis belum tersedia"} · {source.year||"Tahun belum tersedia"} · {source.venue||"Jurnal belum tersedia"}</p>
         <div className="literature-badges">{data.seeds.includes(source.doi)&&<span className="priority-mark">Ruang Ide</span>}{data.priority?.includes(source.doi)&&<span className="priority-mark">Prioritas {data.priority.indexOf(source.doi)+1}</span>}<span>{source.is_open_access===true?"Open access":source.is_open_access===false?"Tidak teridentifikasi open access":"Akses belum diketahui"}</span><span>Kuartil belum diketahui</span><span>{source.publisher ? "Penerbit: " + source.publisher : "Penerbit belum diketahui"}</span>{(source.sources?.length ? source.sources : source.source ? [source.source] : []).filter(Boolean).map(name=><span key={name}>{name}</span>)}</div>
         {source.matched_terms?.length ? <small>Cocok dengan: {source.matched_terms.join(", ")}</small> : <small>Belum ada kecocokan kata pada judul atau abstrak yang tersedia.</small>}
@@ -191,7 +193,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
         <p>{selected} sumber dipilih, termasuk {data.priority?.length??0} prioritas otomatis. {selected-visibleSources.filter(s=>data.selected_dois.includes(s.doi)).length} pilihan di luar filter tetap digunakan.</p>
         {!data.has_draft&&<p>Gunakan model aktif untuk menyusun Bab I–III{direction?" dari rangkuman diskusi dan referensi pilihan":" dari profil dan referensi pilihan"}. Periksa sitasi sebelum konsultasi.</p>}
       </div>
-      <div>{!data.has_draft&&<button className="primary-button" type="button" disabled={!!pending||(guided&&(selected!==20||!direction))} onClick={()=>void firstDraft(data.version)}>{pending==="draft"&&<LoaderCircle className="spin" size={15}/>}Buat draf pertama dengan AI</button>}
+      <div>{!data.has_draft&&<button className="primary-button" type="button" disabled={!!pending||(guided&&!direction)} onClick={()=>void firstDraft(data.version)}>{pending==="draft"&&<LoaderCircle className="spin" size={15}/>}Buat draf pertama dengan AI</button>}
       <button className="secondary-button" type="button" disabled={!!pending} onClick={onProposal}>Buka Proposal Studio</button></div>
     </div>}
     <div className="literature-next"><p>Literatur yang dipilih tersimpan di riset ini dan dapat digunakan di Proposal Studio. Periksa artikel lengkap dan sesuaikan dengan masukan pembimbing.</p><button type="button" className="primary-button" onClick={onContinue} disabled={!!pending}>{revising?"Kembali ke revisi":"Lanjut ke pembimbing"} <ArrowRight size={16}/></button></div>
@@ -204,5 +206,16 @@ function MatrixEditor({source, disabled, onSave}:{source:Source;disabled:boolean
     <p>Isi berdasarkan artikel yang sudah dibaca. Kosong berarti belum tersedia; catat halaman atau bagian sebagai bukti. Celah masih perlu diverifikasi dengan literatur lain.</p>
     <div className="matrix-fields">{matrixFields.map(([key,label])=><label key={key}>{label}<textarea value={matrix[key]} maxLength={3000} placeholder="Belum tersedia" onChange={e=>setMatrix({...matrix,[key]:e.target.value})}/></label>)}</div>
     <button className="secondary-button" type="button" disabled={disabled} onClick={()=>void onSave(matrix)}>Simpan matriks</button>
+  </details>;
+}
+
+function ReadinessEditor({value,disabled,onSave}:{value?:Partial<Readiness>;disabled:boolean;onSave:(value:Readiness)=>Promise<void>}) {
+  const [data,setData]=useState<Readiness>({question:"",comparison:"",supporting:"",opposing:"",feasibility:"",searches:"",next_step:"",status:"Perlu eksplorasi",...value});
+  const fields:[keyof Readiness,string][]=[["question","Pertanyaan penelitian"],["comparison","Persamaan dan perbedaan penelitian terdekat"],["supporting","Bukti yang mendukung kandidat gap"],["opposing","Bukti yang menentang atau menjawab pertanyaan"],["feasibility","Kelayakan dan cara menguji"],["searches","Riwayat pencarian, tanggal, sumber dan filter"],["next_step","Langkah berikutnya"]];
+  return <details className="literature-matrix"><summary>Kesiapan research gap</summary>
+    <p>Catat berdasarkan sumber yang sudah lu periksa. Status dipilih oleh lu untuk konsultasi, belum membuktikan kebaruan.</p>
+    <div className="matrix-fields">{fields.map(([key,label])=><label key={key}>{label}<textarea value={data[key]} maxLength={2000} disabled={disabled} onChange={e=>setData({...data,[key]:e.target.value})}/></label>)}</div>
+    <label>Status <select value={data.status} disabled={disabled} onChange={e=>setData({...data,status:e.target.value})}>{["Perlu eksplorasi","Kandidat gap","Cukup untuk konsultasi","Perlu revisi"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <button className="secondary-button" disabled={disabled} onClick={()=>void onSave(data)}>Simpan kesiapan</button>
   </details>;
 }

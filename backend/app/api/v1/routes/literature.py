@@ -57,6 +57,18 @@ class MatrixInput(BaseModel):
     evidence: str = Field(default="", max_length=3000)
 
 
+class ReadinessInput(BaseModel):
+    version: int = Field(ge=0)
+    question: str = Field(default="", max_length=2000)
+    comparison: str = Field(default="", max_length=6000)
+    supporting: str = Field(default="", max_length=6000)
+    opposing: str = Field(default="", max_length=6000)
+    feasibility: str = Field(default="", max_length=3000)
+    searches: str = Field(default="", max_length=6000)
+    next_step: str = Field(default="", max_length=3000)
+    status: str = Field(default="Perlu eksplorasi", max_length=40)
+
+
 class RemoveInput(BaseModel):
     doi: str = Field(min_length=5, max_length=300)
     version: int = Field(ge=0)
@@ -102,6 +114,7 @@ def snapshot(row: ProposalWorkspace, query: str = "", warnings: list[str] | None
         sources.sort(key=lambda source: (-source["relevance_score"], source["number"]))
     return {"version": row.version, "sources": sources,
             "has_draft": any(row.sections.get(k, "").strip() for k in ("bab1", "bab2", "bab3")),
+            "readiness": row.sections.get("_readiness", {}),
             "seeds": row.sections.get("_seeds", []), "idea_query": row.sections.get("_idea_query", ""),
             "priority": row.sections.get("_priority", []), "selected_dois": row.selected_dois,
             "warnings": warnings or [], "sciencedirect_configured": False}
@@ -192,15 +205,15 @@ def guided_search(db, row, payload, query, start, end):
         # Include previous searches so a narrower follow-up can complete the set.
         skip = excluded.union(seeds, manual)
         pool = [p for p in retained if p["doi"] not in skip and matches(p)]
-        priority = [p["doi"] for p in sorted(pool, key=order)][:TARGET - len(seeds) - len(manual)]
+        priority = [p["doi"] for p in sorted(pool, key=order)][:max(0, TARGET - len(seeds) - len(manual))]
         chosen = seeds + manual + priority
         changes["sections"] = {**row.sections, "_priority": priority}
         if chosen != row.selected_dois:
             changes.update(selected_dois=chosen, review="")
             changes["sections"]["_revision_preview"] = None
     missing = TARGET - len(changes.get("selected_dois", row.selected_dois))
-    if missing:
-        warnings.append(f"Masih kurang {missing} artikel open access. Perluas filter atau tambahkan pilihan secara manual.")
+    if missing > 0:
+        warnings.append("Target eksplorasi awal 10–15 artikel relevan. Jumlah tidak menentukan kebaruan.")
     return snapshot(save(db, row, payload.version, sources=retained, **changes), query, warnings)
 
 
@@ -314,6 +327,16 @@ def select_sources(project_id: str, payload: SelectionInput, query: str = "", db
         raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
     return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review="",
                          sections=selection_notes(row, payload.dois)), query[:300])
+
+
+@router.put("/readiness")
+def update_readiness(project_id: str, payload: ReadinessInput, db: Session = Depends(get_db)):
+    row = workspace(db, project_id)
+    if payload.status not in ("Perlu eksplorasi", "Kandidat gap", "Cukup untuk konsultasi", "Perlu revisi"):
+        raise HTTPException(422, "Status kesiapan tidak dikenali.")
+    data = payload.model_dump(exclude={"version"})
+    data["updated_at"] = utc_now().isoformat()
+    return snapshot(save(db, row, payload.version, sections={**row.sections, "_readiness": data}))
 
 
 @router.put("/matrix")

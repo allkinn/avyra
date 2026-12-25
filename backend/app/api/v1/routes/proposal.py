@@ -235,7 +235,7 @@ def generate(project_id: str, payload: AIRequest, db: Session = Depends(get_db))
     if row.sections.get("_seeds"):
         if not confirmed_plan(db, project):
             raise HTTPException(409, "Sepakati arah terbaru di Diskusi TA sebelum membuat draf.")
-        instruction += " Tinjau seluruh 20 referensi. Sintesis tiga artikel pertama sebagai dasar ide. Sitasi hanya klaim yang didukung."
+        instruction += " Tinjau semua referensi terpilih. Pertimbangkan artikel dasar ide. Sitasi hanya klaim yang didukung."
     content = ask_model(db, project, row, payload, "proposal_writer", instruction, {"topik": project.topic_brief, "profil": project.student_context, "masukan_pembimbing": [{"feedback":r.feedback_text,"revision":r.revision_summary} for r in reviews], "sumber_metadata_dan_abstrak":refs})
     try:
         sections = Sections.model_validate_json(content.removeprefix("```json").removesuffix("```").strip())

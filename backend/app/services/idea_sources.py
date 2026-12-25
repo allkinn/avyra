@@ -64,8 +64,8 @@ def validate_selection(row, dois, *, draft=False):
     seeds = row.sections.get("_seeds")
     if not seeds:
         return
-    if not set(seeds).issubset(dois) or len(dois) > TARGET or (draft and len(dois) != TARGET):
-        raise HTTPException(422, "Draf memerlukan 3 artikel Ruang Ide dan 17 artikel tambahan. Sesuaikan di Literatur.")
+    if not set(seeds).issubset(dois):
+        raise HTTPException(422, "Tiga artikel dasar Ruang Ide harus tetap dipilih.")
     chosen = [s for s in row.sources if s["doi"] in dois]
     if not all(map(eligible, chosen)) or len({title_key(p) for p in chosen}) != len(dois):
         raise HTTPException(422, "Pilih artikel jurnal open access berbeda dengan tautan tersedia.")

@@ -52,7 +52,7 @@ def test_idea_to_twenty_open_journals_and_draft(client, flow, monkeypatch):
     lit, chat, draft = flow+"/literature", flow+"/discussion", flow+"/proposal/generate"
     seeds = [paper(i)["doi"] for i in range(3)]
     assert client.get(lit).json()["selected_dois"] == seeds
-    assert client.post(draft, json={"version": 1}).status_code == 422
+    assert client.post(draft, json={"version": 1}).status_code == 409
 
     def coach(req, db):
         assert "Koreksi galat" in json.loads(req.messages[0].content)["ide_terpilih"]
@@ -84,7 +84,7 @@ def test_manual_replacement_filters_and_protected_seeds(client, flow, monkeypatc
     data = client.post(lit+"/search", json=query).json()
     selected = data["selected_dois"]
     for path in (lit, flow+"/proposal"):
-        for invalid in (selected[1:], selected+["10.1234/9"]):
+        for invalid in (selected[1:], selected+["10.9999/missing"]):
             assert client.put(path+"/sources", json={"version": 2, "dois": invalid}).status_code == 422
     assert client.post(lit+"/remove", json={"doi": selected[0], "version": 2}).status_code == 409
     client.put(lit+"/sources", json={"version": 2, "dois": selected[:-1]}).raise_for_status()
@@ -103,8 +103,8 @@ def test_shortfall_and_invalid_evidence(client, flow, monkeypatch):
     rows = [{**paper(i+4), **change} for i, change in enumerate(invalid)]
     monkeypatch.setattr(literature, "search_all", lambda *a: ([paper(3), *rows], []))
     data = client.post(flow+"/literature/search", json={"query": QUERY, "version": 1, "auto_select": True}).json()
-    assert len(data["selected_dois"]) == 4 and "16 artikel" in data["warnings"][-1]
-    assert client.post(flow+"/proposal/generate", json={"version": 2}).status_code == 422
+    assert len(data["selected_dois"]) == 4 and "10–15" in data["warnings"][-1]
+    assert client.post(flow+"/proposal/generate", json={"version": 2}).status_code == 409
 
 
 def test_chat_insufficient_results_and_fake_ids(client, flow, monkeypatch):
@@ -252,3 +252,14 @@ def test_robotics_search_no_extra_model_call_or_retry_on_rate_limit(client, flow
     result = client.post(flow+"/ideas/messages", json={"version": 0, "text": "gua suka sistem robotik gitu"})
     assert result.status_code == 502 and "429" in result.json()["detail"]
     assert calls == ["topic_research", "robotics navigation sensors"]
+
+
+def test_readiness_is_persisted_and_conflicts_are_rejected(client, flow):
+    url = flow + "/literature"
+    payload = {"version": 0, "question": "Bagaimana prioritas beban?", "supporting": "S1 mendukung",
+               "opposing": "S2 menguji kondisi serupa", "status": "Kandidat gap"}
+    result = client.put(url + "/readiness", json=payload)
+    result.raise_for_status()
+    assert client.get(url).json()["readiness"]["opposing"] == payload["opposing"]
+    assert client.put(url + "/readiness", json=payload).status_code == 409
+    assert client.put(url + "/readiness", json={**payload, "version": 1, "status": "Pasti baru"}).status_code == 422

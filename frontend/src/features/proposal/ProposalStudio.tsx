@@ -128,7 +128,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     </div>}
     {stale&&<p>Salin draf yang terlihat jika diperlukan, lalu muat ulang halaman untuk mengambil versi terbaru.</p>}
     <h3>1. Cari dan pilih literatur</h3>
-    {data.seeds.length===3?<p>Ruang Ide · 3 artikel dasar + {data.selected_dois.length-3}/17 tambahan. Atur pilihan di Literatur dan sepakati arah di Diskusi TA sebelum menyusun draf.</p>:<>
+    {data.seeds.length===3?<p>Ruang Ide · {data.selected_dois.length} artikel terpilih. Atur pilihan di Literatur dan sepakati arah di Diskusi TA sebelum menyusun draf.</p>:<>
     <p>Kata kunci dikirim ke Crossref saat lu menekan Cari. Mulai dengan kata kunci topik, tanpa data pribadi.</p>
     <form className="proposal-search" onSubmit={e=>{e.preventDefault();void action("search",v=>request(path+"/search",json("POST",{query,version:v})),result=>result.sources.length>data.sources.length?`${result.sources.length-data.sources.length} sumber baru ditemukan.`:"Tidak ada sumber baru. Coba kata kunci lain.");}}>
       <input aria-label="Kata kunci literatur" value={query} maxLength={300} onChange={e=>setQuery(e.target.value)} placeholder="Contoh: solar microgrid fault detection"/>
@@ -146,7 +146,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     <h3>2. Susun dan simpan draf</h3>
     <p>Pilih sumber, atur model di AI Settings, lalu buat draf. Penanda [S1] dan seterusnya merujuk pada daftar di atas. Periksa semua klaim dan sitasi. DOCX memakai pedoman tugas akhir sebagai acuan sementara; format khusus proposal prodi perlu dikonfirmasi.</p>
     <div className="proposal-actions">
-      <button type="button" disabled={busy||stale||!data.selected_dois.length||(!!data.seeds.length&&(!data.direction||data.selected_dois.length!==20))} onClick={()=>{
+      <button type="button" disabled={busy||stale||!data.selected_dois.length||(!!data.seeds.length&&!data.direction)} onClick={()=>{
         if(contentExists&&!window.confirm("Buat ulang ketiga bab? Draf yang terlihat akan diganti jika AI berhasil."))return;
         void action("generate",v=>runAI("generate",v),"Draf AI dibuat. Periksa dan sunting setiap bab.",true);
       }}>{pending==="generate"?<LoaderCircle className="spin" size={16}/>:<Sparkles size={16}/>} {pending==="generate"?"Membuat draf...":"Buat draf dengan AI"}</button>
