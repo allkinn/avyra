@@ -14,8 +14,10 @@ class ResearchProject(Base):
     __table_args__ = (
         Index("ix_research_projects_updated_at", "updated_at"),
         Index("ix_research_projects_status", "status"),
+        Index("ix_research_projects_owner_id", "owner_id"),
     )
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid4().hex)
+    owner_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     title: Mapped[str] = mapped_column(String(160), nullable=False, default="Riset Baru")
     academic_profile_id: Mapped[str] = mapped_column(String(120), nullable=False, default="fisika-elektronika-instrumentasi")
     current_stage: Mapped[str] = mapped_column(String(64), nullable=False, default="discovery")

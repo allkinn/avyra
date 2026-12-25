@@ -11,6 +11,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(API_BASE_URL + path, {
       ...init,
+      credentials: "include",
       headers: {
         Accept: "application/json",
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
@@ -21,6 +22,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("Backend belum terhubung. Jalankan AVYRA melalui dev.sh atau dev.ps1.");
   }
   if (!response.ok) {
+    if (response.status === 401 && import.meta.env.VITE_AVYRA_MULTIUSER === "true") window.dispatchEvent(new Event("avyra-session-expired"));
     let message = "Permintaan ke AVYRA API gagal.";
     try {
       const data = await response.json();

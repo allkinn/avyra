@@ -99,7 +99,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     if(feedback.trim()&&!window.confirm("Ganti teks masukan yang sedang ditulis dengan isi dokumen?"))return;
     activeRequest.current=true;setPending("upload");setError("");setNotice("");
     try {
-      const response=await fetch(API_BASE_URL+path+"/revision/document?filename="+encodeURIComponent(file.name),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:file});
+      const response=await fetch(API_BASE_URL+path+"/revision/document?filename="+encodeURIComponent(file.name),{method:"POST",credentials:"include",headers:{"Content-Type":"application/octet-stream"},body:file});
       if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(typeof result.detail==="string"?result.detail:"Dokumen gagal dibaca.");}
       const result=await response.json() as {text:string;filename:string};setFeedback(result.text);setNotice("Dokumen dibaca. Periksa dan sunting catatan sebelum analisis.");
     }catch(e){setError(e instanceof Error?e.message:"Dokumen gagal dibaca.");}

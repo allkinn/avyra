@@ -1,3 +1,4 @@
+from backend.app.models.account import Account, AccountSession
 from backend.app.models.discussion import Discussion
 from backend.app.models.ai_gateway import AIAgentAssignment, AIModelCatalog, AIPreference, AIProviderConnection, AIUsageEvent
 from backend.app.models.conversation import ProjectMessage

@@ -7,6 +7,8 @@ import { api, request } from "./lib/api";
 import { AISettingsPage } from "./features/ai-settings/AISettingsPage";
 import { ProfileDialog, readProfileName } from "./features/profile/LocalProfile";
 import { Discussion } from "./features/Discussion";
+import { useAccount } from "./features/account/AccountGate";
+import { CitationHistory } from "./features/profile/CitationHistory";
 import { AIText } from "./components/AIText";
 import { LiteratureResearch } from "./features/literature/LiteratureResearch";
 import type { AcademicProfileSummary, ApiHealth, DiscoveryState, ResearchProject, SupervisorReview } from "./types";
@@ -28,6 +30,7 @@ function clearDrafts(id:string){
 }
 
 export default function App() {
+  const account=useAccount();
   const [health,setHealth]=useState<ApiHealth|null>(null);
   const [profile,setProfile]=useState<AcademicProfileSummary|null>(null);
   const [projects,setProjects]=useState<ResearchProject[]>([]);
@@ -92,6 +95,9 @@ export default function App() {
   },[openProject]);
   useEffect(()=>{void load();},[load]);
   const [projectsOpen,setProjectsOpen]=useState(false);
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>localStorage.getItem("avyra.sidebar.collapsed")==="true");
+  const [profileMenu,setProfileMenu]=useState(false);
+  const [showCitationHistory,setShowCitationHistory]=useState(false);
   const latest=reviews[reviews.length-1];
   async function saveProject(change:ProjectAction,title:string){
     setBusy(true);setError("");
@@ -196,21 +202,29 @@ export default function App() {
     return ()=>window.removeEventListener("keydown",close);
   },[projectsOpen]);
 
-  return <div className="app-shell">
+  return <div className={"app-shell"+(sidebarCollapsed?" sidebar-collapsed":"")}>
     {projectsOpen&&<button className="drawer-shade" aria-label="Tutup daftar riset" onClick={()=>setProjectsOpen(false)}/>}
     <aside id="research-sidebar" className={"sidebar"+(projectsOpen?" open":"")}>
       <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><svg viewBox="0 0 120 120" role="img" aria-label="AVYRA"><path d="M22 91 55 25c2.2-4.5 6.8-4.5 9 0l34 66"/><path d="M39 72h42" className="brand-crossbar"/><circle cx="60" cy="51" r="5.5"/></svg></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <button className="drawer-close icon-button" aria-label="Tutup menu" onClick={()=>setProjectsOpen(false)}><X size={18}/></button>
+      <button type="button" className="sidebar-collapse icon-button" aria-label="Perkecil sidebar" title="Perkecil sidebar" onClick={()=>{setSidebarCollapsed(true);localStorage.setItem("avyra.sidebar.collapsed","true");}}><Menu size={18}/></button>
       <div className="workspace-label">Riset saya</div>
       <ProjectList projects={projects} active={project?.id} disabled={busy||loading} select={row=>{setProjectsOpen(false);void select(row);}} edit={action=>{setProjectsOpen(false);setAction(action);}}/>
       <div className="sidebar-spacer"/>
       <div className="sidebar-bottom">
         <button type="button" className="settings-button" onClick={()=>{setProjectsOpen(false);setShowAISettings(true);}}><Settings size={15}/><span>AI Settings</span></button>
-        <button type="button" className="sidebar-profile" onClick={()=>{setProjectsOpen(false);setShowProfile(true);}} aria-label="Buka profil lokal" title="Buka profil lokal"><span className="profile-avatar">{profileName?profileName.charAt(0).toLocaleUpperCase("id-ID"):<UserRound size={17}/>}</span><span className="sidebar-profile-text"><strong>{profileName||"Profil lu"}</strong><small>{profileName?"Profil lokal":"Atur nama tampilan"}</small></span><ChevronRight className="sidebar-profile-chevron" size={15}/></button>
+        {profileMenu&&<div className="profile-menu" role="menu">
+          {!account&&<button type="button" role="menuitem" onClick={()=>{setProfileMenu(false);setShowProfile(true);}}>Profil lokal</button>}
+          {import.meta.env.VITE_AVYRA_MULTIUSER === "true"&&<button type="button" role="menuitem" onClick={()=>window.dispatchEvent(new Event("avyra-logout"))}>Keluar</button>}
+          <button type="button" role="menuitem" onClick={()=>{setProfileMenu(false);setShowCitationHistory(true);}}>Riwayat sitasi</button>
+          <button type="button" role="menuitem" disabled={!project||!discovery?.completed} onClick={()=>{setProfileMenu(false);setProjectsOpen(false);setView("literature");}}>Referensi riset ini</button>
+        </div>}
+        <button type="button" className="sidebar-profile" aria-expanded={profileMenu} onClick={()=>setProfileMenu(!profileMenu)} aria-label="Buka profil lokal" title="Buka profil lokal"><span className="profile-avatar">{account?.name?account.name.charAt(0).toLocaleUpperCase("id-ID"):profileName?profileName.charAt(0).toLocaleUpperCase("id-ID"):<UserRound size={17}/>}</span><span className="sidebar-profile-text"><strong>{account?.name||profileName||"Profil lu"}</strong><small>{account?.email||(profileName?"Profil lokal":"Atur nama tampilan")}</small></span><ChevronRight className="sidebar-profile-chevron" size={15}/></button>
       </div>
     </aside>
     <main className="main-area">
       <header className="topbar">
+        {sidebarCollapsed&&<button className="sidebar-expand icon-button" aria-label="Perbesar sidebar" title="Perbesar sidebar" onClick={()=>{setSidebarCollapsed(false);localStorage.setItem("avyra.sidebar.collapsed","false");}}><Menu size={19}/></button>}
         <button className="drawer-toggle icon-button" aria-expanded={projectsOpen} aria-controls="research-sidebar" aria-label="Buka menu riset" onClick={()=>setProjectsOpen(true)}><Menu size={19}/></button>
         <div className="workspace-title">
           <h1 title={project?.title}>{project?.title??"AVYRA"}</h1>
@@ -303,6 +317,7 @@ export default function App() {
     </main>
     {action&&<ProjectDialog action={action} projects={projects} busy={busy} close={()=>setAction(null)} save={saveProject}/>}
     {showAISettings ? <AISettingsPage onClose={() => setShowAISettings(false)} /> : null}
+    {showCitationHistory&&<CitationHistory onClose={()=>setShowCitationHistory(false)}/>}
     {showProfile ? <ProfileDialog name={profileName} onClose={()=>setShowProfile(false)} onSave={setProfileName} /> : null}
   </div>;
 }

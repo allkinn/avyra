@@ -12,6 +12,7 @@ from backend.app.models.supervisor_review import SupervisorReview
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
+from backend.app.core.identity import current_owner
 from backend.app.models.project import ResearchProject
 from backend.app.schemas.project import ProjectCreate, ProjectRead, ProjectUpdate
 from backend.app.services.academic_profiles import AcademicProfileNotFoundError, get_profile
@@ -30,6 +31,7 @@ def create_project(payload: ProjectCreate, db: Session = Depends(get_db)) -> Res
         ) from exc
 
     project = ResearchProject(
+        owner_id=None if current_owner.get()=="local" else current_owner.get(),
         title=payload.title,
         academic_profile_id=payload.academic_profile_id,
         current_stage="discovery",
@@ -50,6 +52,7 @@ def list_projects(
 ) -> list[ResearchProject]:
     statement = (
         select(ResearchProject)
+        .where(ResearchProject.owner_id.is_(None) if current_owner.get()=="local" else ResearchProject.owner_id == current_owner.get())
         .order_by(ResearchProject.updated_at.desc())
         .offset(offset)
         .limit(limit)

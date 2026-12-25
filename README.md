@@ -111,3 +111,11 @@ Optional ScienceDirect search and on-demand PDF retrieval require `ELSEVIER_API_
 - [Product vision](docs/PRODUCT_VISION.md)
 
 Project data remains local by default. Cloud processing sends approved request content to the chosen provider. BYOK credentials are stored encrypted by the backend, while ChatGPT plan credentials are kept in owner-only local files, never browser variables. The first release is single-user local development without authentication. Uploads are optional for later stages, never an entry requirement.
+
+### Experimental multi-user mode
+
+The application can be run in an experimental multi-user mode for local evaluation. It is not ready for public deployment without an independent security review, shared rate limiting, account recovery and email verification, a production HTTPS deployment, and a backup and migration plan. In particular, the application-level login limit is per process and cannot protect a multi-worker deployment by itself.
+
+Set `AVYRA_MULTIUSER=true` for the backend and `VITE_AVYRA_MULTIUSER=true` for the frontend. Set `AVYRA_CORS_ORIGINS` to the exact frontend origin. Cookies use `Secure` by default. For localhost HTTP testing only, set `AVYRA_COOKIE_SECURE=false` on the backend. Set `VITE_API_BASE_URL` to the browser-reachable API URL. Apply Alembic migrations before starting. Existing projects remain unowned and are not automatically shown to a new account.
+
+To preview assigning all unowned local projects to an existing account on a trusted, backed-up database, run `python -m scripts.claim_local_projects --account-email USER_EMAIL`. Add `--apply` to perform the assignment after reviewing the list. Existing local AI connections and credentials are not migrated. Configure the account's own provider connection. Managed provider keys, server-local Ollama and ChatGPT account sign-in are unavailable in multi-user mode. Citation download history is stored separately for each account in the current browser, and records download attempts rather than confirming successful downloads.

@@ -731,3 +731,17 @@ svg { display: block; }
 .ai-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-text strong { color: #f1f6f8; font-weight: 700; }
 .ai-text code { padding: .12em .35em; border-radius: 4px; background: #ffffff14; font-size: .92em; }
+
+.sidebar-collapse { position: absolute; right: 16px; top: 30px; }
+.brand { padding-right: 38px; }
+.sidebar-bottom { position: relative; }
+.profile-menu { position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; padding: 6px; background: #19242e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px #0009; z-index: 20; }
+.profile-menu button { display: block; width: 100%; padding: 11px; text-align: left; color: var(--text); background: transparent; border: 0; border-radius: 8px; }
+.profile-menu button:hover:not(:disabled) { background: var(--surface-3); }
+.sidebar-expand { flex: none; }
+@media (min-width: 1001px) { .sidebar-collapsed .sidebar { display: none; } .sidebar-collapsed .main-area { margin-left: 0; } }
+@media (max-width: 1000px) { .sidebar-collapse, .sidebar-expand { display: none; } }
+
+.citation-history { max-height: 50vh; overflow: auto; padding: 0; list-style: none; }
+.citation-history li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.citation-history small { display: block; margin-top: 4px; color: var(--muted); }

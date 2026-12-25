@@ -40,7 +40,10 @@ from backend.app.models.project import ResearchProject
 
 router = APIRouter(prefix="/ai", tags=["AI Gateway"])
 CLOUD_PROVIDERS = {"openai", "anthropic", "gemini", "deepseek"}
-OWNER_ID = LOCAL_OWNER_ID
+from backend.app.core.identity import current_owner
+
+def owner_id():
+    return current_owner.get()
 
 
 class ConnectionCreate(BaseModel):
@@ -82,7 +85,7 @@ def start_chatgpt_signin(payload: ChatGPTStart, request: Request, response: Resp
         chatgpt_signin.require_local(request)
         if payload.connection_id:
             row = db.get(AIProviderConnection, payload.connection_id)
-            if row is None or row.owner_id != OWNER_ID or row.provider != "chatgpt":
+            if row is None or row.owner_id != owner_id() or row.provider != "chatgpt":
                 raise HTTPException(status_code=404, detail="Koneksi ChatGPT tidak ditemukan.")
         response.headers["Cache-Control"] = "no-store"
         return chatgpt_signin.start(payload.connection_id)
@@ -120,19 +123,19 @@ def signout_chatgpt(connection_id: str, request: Request, db: Session = Depends(
     try:
         chatgpt_signin.require_local(request)
         row = db.get(AIProviderConnection, connection_id)
-        if row is None or row.owner_id != OWNER_ID or row.provider != "chatgpt":
+        if row is None or row.owner_id != owner_id() or row.provider != "chatgpt":
             raise HTTPException(status_code=404, detail="Koneksi ChatGPT tidak ditemukan.")
         chatgpt_signin.begin_account_removal(connection_id)
         try:
             revoked = chatgpt_plan.sign_out(connection_id)
             row.connection_status = "signed_out"
             row.last_test_message = "Akun keluar. Hubungkan kembali untuk memakai paket ChatGPT."
-            preferences = db.get(AIPreference, OWNER_ID)
+            preferences = db.get(AIPreference, owner_id())
             if preferences and preferences.default_connection_id == connection_id:
                 preferences.default_connection_id = None
                 preferences.default_model_id = None
             assignments = db.scalars(select(AIAgentAssignment).where(
-                AIAgentAssignment.owner_id == OWNER_ID,
+                AIAgentAssignment.owner_id == owner_id(),
                 AIAgentAssignment.provider_connection_id == connection_id,
             )).all()
             for assignment in assignments:
@@ -258,7 +261,7 @@ def list_providers() -> list[dict]:
 def list_connections(db: Session = Depends(get_db)) -> list[dict]:
     rows = db.scalars(
         select(AIProviderConnection)
-        .where(AIProviderConnection.owner_id == OWNER_ID)
+        .where(AIProviderConnection.owner_id == owner_id())
         .order_by(AIProviderConnection.created_at.desc())
     ).all()
     return [_connection_read(row) for row in rows]
@@ -272,6 +275,8 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db)) 
     key_version = None
     base_url = None
 
+    if owner_id() != "local" and source in {"managed", "local"}:
+        raise HTTPException(403, "Koneksi ini belum tersedia dalam mode multi-pengguna. Gunakan API key pribadi.")
     if source == "managed":
         if provider not in CLOUD_PROVIDERS or payload.api_key or payload.base_url:
             raise HTTPException(
@@ -304,7 +309,7 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db)) 
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     row = AIProviderConnection(
-        owner_id=OWNER_ID,
+        owner_id=owner_id(),
         provider=provider,
         connection_type=source,
         label=payload.label or f"{PROVIDER_LABELS[provider]} · {source.upper()}",
@@ -322,7 +327,7 @@ def create_connection(payload: ConnectionCreate, db: Session = Depends(get_db)) 
 @router.post("/connections/{connection_id}/test")
 def test_connection(connection_id: str, db: Session = Depends(get_db)) -> dict:
     row = db.get(AIProviderConnection, connection_id)
-    if row is None or row.owner_id != OWNER_ID:
+    if row is None or row.owner_id != owner_id():
         raise HTTPException(status_code=404, detail="Koneksi AI tidak ditemukan.")
     is_chatgpt = row.provider == "chatgpt" and row.connection_type == "chatgpt"
     try:
@@ -378,7 +383,7 @@ def test_connection(connection_id: str, db: Session = Depends(get_db)) -> dict:
 @router.delete("/connections/{connection_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_connection(connection_id: str, db: Session = Depends(get_db)) -> None:
     row = db.get(AIProviderConnection, connection_id)
-    if row is None or row.owner_id != OWNER_ID:
+    if row is None or row.owner_id != owner_id():
         raise HTTPException(status_code=404, detail="Koneksi AI tidak ditemukan.")
     is_chatgpt = row.provider == "chatgpt"
     if is_chatgpt:
@@ -390,13 +395,13 @@ def delete_connection(connection_id: str, db: Session = Depends(get_db)) -> None
         except ProviderError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
     try:
-        prefs = get_or_create_preferences(db, OWNER_ID)
+        prefs = get_or_create_preferences(db, owner_id())
         if prefs.default_connection_id == connection_id:
             prefs.default_connection_id = None
             prefs.default_model_id = None
         assignments = db.scalars(
             select(AIAgentAssignment).where(
-                AIAgentAssignment.owner_id == OWNER_ID,
+                AIAgentAssignment.owner_id == owner_id(),
                 AIAgentAssignment.provider_connection_id == connection_id,
             )
         ).all()
@@ -437,7 +442,7 @@ def list_models(
     ]
     if provider in (None, "chatgpt"):
         from backend.app.ai.chatgpt_plan import load_profile
-        connections = db.scalars(select(AIProviderConnection).where(AIProviderConnection.owner_id == OWNER_ID, AIProviderConnection.provider == "chatgpt")).all()
+        connections = db.scalars(select(AIProviderConnection).where(AIProviderConnection.owner_id == owner_id(), AIProviderConnection.provider == "chatgpt")).all()
         for conn in connections:
             try:
                 allowed = set(load_profile(conn.id).get("model_ids", []))
@@ -452,12 +457,12 @@ def list_models(
 
 @router.get("/preferences", response_model=PreferencesRead)
 def get_preferences(db: Session = Depends(get_db)) -> AIPreference:
-    return get_or_create_preferences(db, OWNER_ID)
+    return get_or_create_preferences(db, owner_id())
 
 
 @router.patch("/preferences", response_model=PreferencesRead)
 def patch_preferences(payload: PreferencesPatch, db: Session = Depends(get_db)) -> AIPreference:
-    row = get_or_create_preferences(db, OWNER_ID)
+    row = get_or_create_preferences(db, owner_id())
     changes = payload.model_dump(exclude_unset=True)
     if changes.get("performance_mode") == "local":
         changes["cloud_allowed"] = False
@@ -467,7 +472,7 @@ def patch_preferences(payload: PreferencesPatch, db: Session = Depends(get_db)) 
         raise HTTPException(status_code=422, detail="Model default memerlukan koneksi default.")
     if connection_id is not None:
         connection = db.get(AIProviderConnection, connection_id)
-        if connection is None or connection.owner_id != OWNER_ID:
+        if connection is None or connection.owner_id != owner_id():
             raise HTTPException(status_code=422, detail="Koneksi default tidak valid.")
         if model_id is not None:
             if connection.provider == "chatgpt":
@@ -501,7 +506,7 @@ def patch_preferences(payload: PreferencesPatch, db: Session = Depends(get_db)) 
 def list_assignments(db: Session = Depends(get_db)) -> list[AIAgentAssignment]:
     return db.scalars(
         select(AIAgentAssignment)
-        .where(AIAgentAssignment.owner_id == OWNER_ID)
+        .where(AIAgentAssignment.owner_id == owner_id())
         .order_by(AIAgentAssignment.agent_key)
     ).all()
 
@@ -516,17 +521,17 @@ def update_assignment(
         raise HTTPException(status_code=404, detail="Agent key tidak dikenal.")
     row = db.scalar(
         select(AIAgentAssignment).where(
-            AIAgentAssignment.owner_id == OWNER_ID,
+            AIAgentAssignment.owner_id == owner_id(),
             AIAgentAssignment.agent_key == agent_key,
         )
     )
     if row is None:
-        row = AIAgentAssignment(owner_id=OWNER_ID, agent_key=agent_key)
+        row = AIAgentAssignment(owner_id=owner_id(), agent_key=agent_key)
     if payload.selection_strategy == "pinned":
         if not payload.provider_connection_id or not payload.model_id:
             raise HTTPException(status_code=422, detail="Model pinned membutuhkan koneksi dan model ID.")
         connection = db.get(AIProviderConnection, payload.provider_connection_id)
-        if connection is None or connection.owner_id != OWNER_ID:
+        if connection is None or connection.owner_id != owner_id():
             raise HTTPException(status_code=422, detail="Koneksi agent tidak valid.")
         if connection.provider == "chatgpt":
             from backend.app.ai.chatgpt_plan import load_profile
@@ -562,7 +567,7 @@ def usage_summary(db: Session = Depends(get_db)) -> dict:
     since = datetime.now(timezone.utc) - timedelta(days=30)
     rows = db.scalars(
         select(AIUsageEvent)
-        .where(AIUsageEvent.owner_id == OWNER_ID, AIUsageEvent.created_at >= since)
+        .where(AIUsageEvent.owner_id == owner_id(), AIUsageEvent.created_at >= since)
         .order_by(AIUsageEvent.created_at.desc())
         .limit(200)
     ).all()
@@ -593,6 +598,8 @@ def usage_summary(db: Session = Depends(get_db)) -> dict:
 
 @router.get("/ollama/status")
 def ollama_status() -> dict:
+    if owner_id() != "local":
+        raise HTTPException(403, "Ollama server belum tersedia dalam mode multi-pengguna.")
     base_url = DEFAULT_BASE_URLS["ollama"]
     try:
         response = httpx.get(
@@ -608,9 +615,11 @@ def ollama_status() -> dict:
 
 @router.get("/ollama/models")
 def ollama_models(db: Session = Depends(get_db)) -> list[dict]:
+    if owner_id() != "local":
+        raise HTTPException(403, "Ollama server belum tersedia dalam mode multi-pengguna.")
     connection = db.scalar(
         select(AIProviderConnection).where(
-            AIProviderConnection.owner_id == OWNER_ID,
+            AIProviderConnection.owner_id == owner_id(),
             AIProviderConnection.provider == "ollama",
             AIProviderConnection.connection_type == "local",
         ).order_by(AIProviderConnection.updated_at.desc())
@@ -632,12 +641,13 @@ def ollama_models(db: Session = Depends(get_db)) -> list[dict]:
 
 @router.post("/generate", response_model=GenerateResponse)
 def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> dict:
-    if payload.project_id and db.get(ResearchProject, payload.project_id) is None:
+    project = db.get(ResearchProject, payload.project_id) if payload.project_id else None
+    if payload.project_id and (project is None or (owner_id() != "local" and project.owner_id != owner_id())):
         raise HTTPException(status_code=404, detail="Project tidak ditemukan.")
     try:
         connection, model_id = resolve_target(
             db,
-            owner_id=OWNER_ID,
+            owner_id=owner_id(),
             agent_key=payload.agent_key,
             requested_connection_id=payload.connection_id,
             requested_model_id=payload.model_id,
@@ -645,7 +655,7 @@ def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> di
     except AIRoutingError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    prefs = get_or_create_preferences(db, OWNER_ID)
+    prefs = get_or_create_preferences(db, owner_id())
     is_cloud = connection.connection_type in {"managed", "byok", "chatgpt"}
     if prefs.performance_mode == "local" and is_cloud:
         raise HTTPException(status_code=403, detail="Mode Local Only tidak mengizinkan provider cloud.")
@@ -691,7 +701,7 @@ def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> di
     request_id = result.request_id or uuid.uuid4().hex
     db.add(
         AIUsageEvent(
-            owner_id=OWNER_ID,
+            owner_id=owner_id(),
             project_id=payload.project_id,
             agent_key=payload.agent_key,
             provider=result.provider,
