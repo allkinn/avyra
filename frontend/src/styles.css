@@ -759,3 +759,36 @@ svg { display: block; }
   .icon-button.drawer-toggle { position: fixed; left: 12px; top: calc((var(--bar) - 32px) / 2); z-index: 8; }
   .topbar { padding-left: 56px; }
 }
+
+/* Desktop sidebar slides away to reveal a slim, usable rail. */
+.sidebar-rail { display: none; }
+@media (min-width: 1001px) {
+  .sidebar { transition: transform .24s ease, visibility .24s; }
+  .main-area { transition: margin-left .24s ease; }
+  .sidebar-collapsed .sidebar { display: flex; transform: translateX(-100%); visibility: hidden; pointer-events: none; }
+  .sidebar-collapsed .main-area { margin-left: 64px; }
+  .sidebar-collapsed .topbar { padding-left: var(--gutter); }
+  .sidebar-rail {
+    position: fixed; inset: 0 auto 0 0; z-index: 9; width: 64px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 26px 8px 18px; background: var(--sidebar); border-right: 1px solid var(--line);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .2s ease, visibility .2s;
+  }
+  .sidebar-collapsed .sidebar-rail { opacity: 1; visibility: visible; pointer-events: auto; }
+  .rail-toggle, .rail-action, .rail-profile {
+    display: grid; place-items: center; width: 42px; height: 42px;
+    flex: 0 0 42px; padding: 0; border: 0; border-radius: 10px;
+    background: transparent; color: var(--muted);
+  }
+  .rail-toggle { position: relative; }
+  .rail-toggle img { width: 42px; height: 42px; object-fit: contain; }
+  .rail-toggle-icon { position: absolute; opacity: 0; transition: opacity .15s ease; }
+  .rail-toggle:hover, .rail-toggle:focus-visible, .rail-action:hover, .rail-profile:hover { background: var(--surface-2); color: var(--teal); }
+  .rail-toggle:hover img, .rail-toggle:focus-visible img { opacity: 0; }
+  .rail-toggle:hover .rail-toggle-icon, .rail-toggle:focus-visible .rail-toggle-icon { opacity: 1; }
+  .rail-spacer { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .main-area, .sidebar-rail, .rail-toggle-icon { transition: none !important; }
+}

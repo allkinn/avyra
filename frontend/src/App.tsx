@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, UserRound, LoaderCircle, MessageCircle, Menu, RefreshCw, Send, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, ClipboardCheck, FileText, UserRound, LoaderCircle, MessageCircle, Menu, PanelLeftOpen, PanelLeftClose, Plus, RefreshCw, Send, Settings, ShieldCheck, Sparkles, X } from "lucide-react";
 import { ProposalStudio } from "./features/proposal/ProposalStudio";
 import { ProjectList, ProjectDialog, type ProjectAction } from "./ProjectList";
 import { api, request } from "./lib/api";
@@ -204,10 +204,19 @@ export default function App() {
 
   return <div className={"app-shell"+(sidebarCollapsed?" sidebar-collapsed":"")}>
     {projectsOpen&&<button className="drawer-shade" aria-label="Tutup daftar riset" onClick={()=>setProjectsOpen(false)}/>}
+    <div className="sidebar-rail" aria-label="Sidebar ringkas">
+      <button type="button" className="rail-toggle" aria-label="Buka sidebar" title="Buka sidebar" aria-controls="research-sidebar" aria-expanded={!sidebarCollapsed} onClick={()=>{setSidebarCollapsed(false);localStorage.setItem("avyra.sidebar.collapsed","false");}}>
+        <img src="/favicon.svg" alt=""/><PanelLeftOpen className="rail-toggle-icon" size={21}/>
+      </button>
+      <button type="button" className="rail-action" aria-label="Buat riset baru" title="Buat riset baru" disabled={busy||loading} onClick={()=>setAction({kind:"create"})}><Plus size={19}/></button>
+      <div className="rail-spacer"/>
+      <button type="button" className="rail-action" aria-label="AI Settings" title="AI Settings" onClick={()=>setShowAISettings(true)}><Settings size={19}/></button>
+      <button type="button" className="rail-profile" aria-label="Buka menu profil" title="Buka menu profil" onClick={()=>{setSidebarCollapsed(false);setProfileMenu(true);localStorage.setItem("avyra.sidebar.collapsed","false");}}><span className="profile-avatar">{(account?.name||profileName)?.charAt(0).toLocaleUpperCase("id-ID")||<UserRound size={17}/>}</span></button>
+    </div>
     <aside id="research-sidebar" className={"sidebar"+(projectsOpen?" open":"")}>
       <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><img src="/favicon.svg" alt="" /></span><span><strong>AVYRA</strong><small>RESEARCH INTELLIGENCE</small></span></a>
       <button className="drawer-close icon-button" aria-label="Tutup menu" onClick={()=>setProjectsOpen(false)}><X size={18}/></button>
-      <button type="button" className="sidebar-collapse icon-button" aria-label="Perkecil sidebar" title="Perkecil sidebar" onClick={()=>{setSidebarCollapsed(true);localStorage.setItem("avyra.sidebar.collapsed","true");}}><Menu size={18}/></button>
+      <button type="button" className="sidebar-collapse icon-button" aria-label="Perkecil sidebar" title="Perkecil sidebar" aria-controls="research-sidebar" aria-expanded={!sidebarCollapsed} onClick={()=>{setProfileMenu(false);setSidebarCollapsed(true);localStorage.setItem("avyra.sidebar.collapsed","true");}}><PanelLeftClose size={19}/></button>
       <div className="workspace-label">Riset saya</div>
       <ProjectList projects={projects} active={project?.id} disabled={busy||loading} select={row=>{setProjectsOpen(false);void select(row);}} edit={action=>{setProjectsOpen(false);setAction(action);}}/>
       <div className="sidebar-spacer"/>
@@ -224,7 +233,6 @@ export default function App() {
     </aside>
     <main className="main-area">
       <header className="topbar">
-        {sidebarCollapsed&&<button className="sidebar-expand icon-button" aria-label="Perbesar sidebar" title="Perbesar sidebar" onClick={()=>{setSidebarCollapsed(false);localStorage.setItem("avyra.sidebar.collapsed","false");}}><Menu size={19}/></button>}
         <button className="drawer-toggle icon-button" aria-expanded={projectsOpen} aria-controls="research-sidebar" aria-label="Buka menu riset" onClick={()=>setProjectsOpen(true)}><Menu size={19}/></button>
         <div className="workspace-title">
           <h1 title={project?.title}>{project?.title??"AVYRA"}</h1>
