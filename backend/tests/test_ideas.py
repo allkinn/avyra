@@ -263,3 +263,28 @@ def test_readiness_is_persisted_and_conflicts_are_rejected(client, flow):
     assert client.get(url).json()["readiness"]["opposing"] == payload["opposing"]
     assert client.put(url + "/readiness", json=payload).status_code == 409
     assert client.put(url + "/readiness", json={**payload, "version": 1, "status": "Pasti baru"}).status_code == 422
+
+
+def test_gap_ai_preview_and_cloud_consent(client, flow, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    choose(client, flow)
+    url = flow + "/literature/readiness/analyze"
+
+    def model(req, db):
+        if not req.confirm_cloud_data_transfer:
+            raise literature.HTTPException(428, "Konfirmasi diperlukan.")
+        prompt = json.loads(req.messages[0].content)
+        assert len(prompt["referensi"]) == 3
+        return {"content": json.dumps({"status": "Kandidat gap", "comparison": "Bandingkan [S1]",
+            "supporting": "S1 membahas suhu", "opposing": "Belum ada data pembanding",
+            "feasibility": "Uji termometer", "next_step": "Cari pembanding tambahan"})}
+
+    monkeypatch.setattr(literature, "generate_text", model)
+    payload = {"version": 1, "question": "Bagaimana validasi sensor suhu?"}
+    assert client.post(url, json=payload).status_code == 428
+    result = client.post(url, json={**payload, "confirm_cloud_data_transfer": True})
+    result.raise_for_status()
+    assert result.json()["analysis"]["status"] == "Kandidat gap"
+    assert client.get(flow + "/literature").json()["readiness"] == {}
+    assert client.post(url, json={**payload, "version": 0}).status_code == 409

@@ -150,7 +150,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
       <p>Jumlah bukan bukti kebaruan. Bandingkan penelitian terdekat dan periksa artikel lengkap. Tiga artikel dasar tetap dipilih di semua filter.</p>
       {!direction&&<p>Sepakati arah di Diskusi TA untuk membuka pembuatan draf AI.</p>}
     </div></div>}
-    <ReadinessEditor key={data.version} value={data.readiness} disabled={!!pending} onSave={value=>run("readiness",()=>request<Workspace>(path+"/readiness",{method:"PUT",body:JSON.stringify({...value,version:data.version})}))}/>
+    <ReadinessEditor key={data.version} path={path} version={data.version} value={data.readiness} disabled={!!pending} onSave={value=>run("readiness",()=>request<Workspace>(path+"/readiness",{method:"PUT",body:JSON.stringify({...value,version:data.version})}))}/>
     <div className="literature-inputs">
       {direction&&<details className="literature-direction"><summary>Arah TA yang disepakati</summary>
         <p>{direction.summary}</p><button type="button" className="secondary-button" disabled={!!pending} onClick={()=>editQuery(direction.keywords)}>Pulihkan kata kunci diskusi</button>
@@ -209,13 +209,38 @@ function MatrixEditor({source, disabled, onSave}:{source:Source;disabled:boolean
   </details>;
 }
 
-function ReadinessEditor({value,disabled,onSave}:{value?:Partial<Readiness>;disabled:boolean;onSave:(value:Readiness)=>Promise<void>}) {
+function ReadinessEditor({path,version,value,disabled,onSave}:{path:string;version:number;value?:Partial<Readiness>;disabled:boolean;onSave:(value:Readiness)=>Promise<void>}) {
+  const [analysis,setAnalysis]=useState<Partial<Readiness>|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [scope,setScope]=useState("");
+  async function analyze(){
+    setBusy(true);setError("");setAnalysis(null);
+    const send=(confirm_cloud_data_transfer=false)=>request<{analysis:Partial<Readiness>;source_count:number;truncated:boolean}>(path+"/readiness/analyze",{
+      method:"POST",body:JSON.stringify({version,question:data.question,confirm_cloud_data_transfer})
+    });
+    try{
+      let result;
+      try {result=await send();}
+      catch(e){
+        if((e as {status?:number}).status!==428)throw e;
+        if(!window.confirm("Kirim pertanyaan, metadata, cuplikan abstrak, matriks artikel terpilih dan catatan kesiapan tersimpan ke model AI cloud?"))return;
+        result=await send(true);
+      }
+      setAnalysis(result.analysis);
+      setScope(`Memakai ${result.source_count} artikel${result.truncated?" pertama dari pilihan lu":""}. Periksa semua penanda dan klaim.`);
+    }catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
   const [data,setData]=useState<Readiness>({question:"",comparison:"",supporting:"",opposing:"",feasibility:"",searches:"",next_step:"",status:"Perlu eksplorasi",...value});
   const fields:[keyof Readiness,string][]=[["question","Pertanyaan penelitian"],["comparison","Persamaan dan perbedaan penelitian terdekat"],["supporting","Bukti yang mendukung kandidat gap"],["opposing","Bukti yang menentang atau menjawab pertanyaan"],["feasibility","Kelayakan dan cara menguji"],["searches","Riwayat pencarian, tanggal, sumber dan filter"],["next_step","Langkah berikutnya"]];
   return <details className="literature-matrix"><summary>Kesiapan research gap</summary>
     <p>Catat berdasarkan sumber yang sudah lu periksa. Status dipilih oleh lu untuk konsultasi, belum membuktikan kebaruan.</p>
     <div className="matrix-fields">{fields.map(([key,label])=><label key={key}>{label}<textarea value={data[key]} maxLength={2000} disabled={disabled} onChange={e=>setData({...data,[key]:e.target.value})}/></label>)}</div>
     <label>Status <select value={data.status} disabled={disabled} onChange={e=>setData({...data,status:e.target.value})}>{["Perlu eksplorasi","Kandidat gap","Cukup untuk konsultasi","Perlu revisi"].map(x=><option key={x}>{x}</option>)}</select></label>
-    <button className="secondary-button" disabled={disabled} onClick={()=>void onSave(data)}>Simpan kesiapan</button>
+    <button className="secondary-button" disabled={disabled||busy||data.question.trim().length<5} onClick={()=>void analyze()}>{busy?"Menganalisis…":"Analisis dengan AI"}</button>
+    {error&&<p role="alert">{error}</p>}
+    {analysis&&<div className="proposal-review"><strong>Usulan AI · perlu diperiksa</strong><p>{scope}</p>{Object.entries(analysis).map(([key,value])=><p key={key}><strong>{key}</strong> {value}</p>)}<button type="button" disabled={disabled||busy} onClick={()=>{setData({...data,...analysis});setAnalysis(null);}}>Gunakan usulan untuk disunting</button></div>}
+    <button className="secondary-button" disabled={disabled||busy} onClick={()=>void onSave(data)}>Simpan kesiapan</button>
   </details>;
 }
