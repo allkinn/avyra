@@ -745,3 +745,5 @@ svg { display: block; }
 .citation-history { max-height: 50vh; overflow: auto; padding: 0; list-style: none; }
 .citation-history li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .citation-history small { display: block; margin-top: 4px; color: var(--muted); }
+
+.dev-connection-notice { position: fixed; z-index: 100; bottom: 16px; right: 16px; max-width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid #b98e49; border-radius: 10px; background: #352817; color: #ffdfaa; font-size: 14px; line-height: 1.5; box-shadow: 0 8px 30px #0008; }

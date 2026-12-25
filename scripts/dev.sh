@@ -45,4 +45,14 @@ BACKEND_PID=$!
 npm --prefix frontend run dev -- --host 127.0.0.1 &
 FRONTEND_PID=$!
 
-wait "$BACKEND_PID" "$FRONTEND_PID"
+# Stop the companion process and report a failure when either server exits.
+set +e
+wait -n "$BACKEND_PID" "$FRONTEND_PID"
+SERVER_EXIT=$?
+set -e
+if (( SERVER_EXIT != 0 )); then
+  echo "AVYRA stopped because a server exited (status $SERVER_EXIT). Check its log above, then restart ./dev.sh." >&2
+else
+  echo "An AVYRA server stopped. Restart ./dev.sh to reconnect." >&2
+fi
+exit "$SERVER_EXIT"
