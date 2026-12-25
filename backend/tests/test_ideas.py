@@ -252,3 +252,30 @@ def test_robotics_search_no_extra_model_call_or_retry_on_rate_limit(client, flow
     result = client.post(flow+"/ideas/messages", json={"version": 0, "text": "gua suka sistem robotik gitu"})
     assert result.status_code == 502 and "429" in result.json()["detail"]
     assert calls == ["topic_research", "robotics navigation sensors"]
+
+
+
+def test_guided_semantic_scholar_keeps_open_journal_gate(client, flow, monkeypatch):
+    choose(client, flow)
+    lit = flow + "/literature"
+    calls = []
+
+    def search(query, start, end, limit, providers):
+        calls.append(providers)
+        return [
+            {**paper(3), "source": "Semantic Scholar"},
+            {**paper(4), "source": "Semantic Scholar", "is_open_access": None},
+            {**paper(5), "source": "Semantic Scholar", "venue_type": ""},
+            {**paper(6), "source": "Semantic Scholar", "open_access_pdf": ""},
+            {**paper(7), "source": "Semantic Scholar", "is_retracted": True},
+        ], ["OpenAlex: HTTP 429"]
+
+    monkeypatch.setattr(literature, "search_all", search)
+    result = client.post(lit + "/search", json={"query": QUERY, "version": 1,
+                                               "auto_select": True, "use_semantic_scholar": True})
+    result.raise_for_status()
+    data = result.json()
+    assert calls == [["OpenAlex OA", "Semantic Scholar"]]
+    assert set(data["selected_dois"]) == {paper(i)["doi"] for i in range(4)}
+    assert {row["doi"] for row in data["sources"]} == set(data["selected_dois"])
+    assert "OpenAlex: HTTP 429" in data["warnings"]

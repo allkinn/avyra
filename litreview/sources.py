@@ -165,7 +165,8 @@ def search_crossref(query: str, start_date: date, end_date: date, limit: int, ma
 
 
 def search_semantic_scholar(query: str, start_date: date, end_date: date, limit: int, api_key: str = "") -> list[dict[str, Any]]:
-    fields = "title,year,abstract,authors,venue,publicationDate,externalIds,url,citationCount,openAccessPdf,publicationTypes"
+    fields = ("paperId,title,year,abstract,authors,venue,publicationDate,externalIds,url,"
+              "citationCount,openAccessPdf,isOpenAccess,publicationTypes,journal")
     headers = {"User-Agent": "AVYRA/0.1.0"}
     if api_key:
         headers["x-api-key"] = api_key
@@ -192,6 +193,11 @@ def search_semantic_scholar(query: str, start_date: date, end_date: date, limit:
         date_uncertain = bool(not date_is_exact and (start_boundary_uncertain or end_boundary_uncertain))
         ext = item.get("externalIds") or {}
         pdf = item.get("openAccessPdf") or {}
+        journal = item.get("journal") or {}
+        journal_name = (journal.get("name") or "") if isinstance(journal, dict) else ""
+        publication_types = item.get("publicationTypes") or []
+        is_journal_article = "JournalArticle" in publication_types
+        open_access = item.get("isOpenAccess")
         output.append(_record(
             title=item.get("title") or "",
             doi=ext.get("DOI") or "",
@@ -199,12 +205,15 @@ def search_semantic_scholar(query: str, start_date: date, end_date: date, limit:
             publication_date=pub_date,
             date_filter_uncertain=date_uncertain,
             authors=", ".join(a.get("name", "") for a in item.get("authors", [])[:8]),
-            venue=item.get("venue") or "",
+            venue=journal_name or item.get("venue") or "",
             abstract=item.get("abstract") or "",
             url=item.get("url") or (f"https://doi.org/{ext.get('DOI')}" if ext.get("DOI") else ""),
             source="Semantic Scholar",
-            publication_type=", ".join(item.get("publicationTypes") or []),
+            publication_type="article" if is_journal_article else ", ".join(publication_types),
+            venue_type="journal" if is_journal_article and journal_name else "",
             citation_count=item.get("citationCount"),
+            is_open_access=open_access if isinstance(open_access, bool) else None,
+            oa_status=str(pdf.get("status") or "").lower(),
             open_access_pdf=pdf.get("url") or "",
             source_ids=[item.get("paperId", "")],
         ))
@@ -245,7 +254,11 @@ def search_all(query: str, start_date: date, end_date: date, limit: int, enabled
         except requests.RequestException as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             detail = f"HTTP {status}" if status else "network or provider error"
-            errors.append(f"Semantic Scholar: {detail}. Check provider availability and API limits.")
+            if status == 429:
+                errors.append("Semantic Scholar: HTTP 429. Kuota atau batas permintaan tercapai; "
+                              "coba lagi nanti atau periksa SEMANTIC_SCHOLAR_API_KEY di backend.")
+            else:
+                errors.append(f"Semantic Scholar: {detail}. Check provider availability and API limits.")
         except Exception as exc:
             errors.append(f"Semantic Scholar: {type(exc).__name__}. Check the provider response and retry.")
         # Avoid bursty traffic on the public API.

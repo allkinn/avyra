@@ -33,6 +33,7 @@ class SearchInput(BaseModel):
     query: str = Field(min_length=3, max_length=300)
     version: int = Field(ge=0)
     use_sciencedirect: bool = False
+    use_semantic_scholar: bool = False
     auto_select: bool = False
     open_only: bool = False
     elsevier_only: bool = False
@@ -163,9 +164,12 @@ def get_literature(project_id: str, query: str = "", db: Session = Depends(get_d
 
 
 def guided_search(db, row, payload, query, start, end):
-    papers, warnings = search_all(query, start, end, 60, ["OpenAlex OA"])
-    if warnings and not papers:
-        raise HTTPException(502, warnings[0])
+    providers = ["OpenAlex OA"]
+    if payload.use_semantic_scholar:
+        providers.append("Semantic Scholar")
+    papers, warnings = search_all(query, start, end, 60, providers)
+    if len(warnings) >= len(providers) and not papers:
+        raise HTTPException(502, "; ".join(warnings))
     seeds = row.sections["_seeds"]
     excluded = set(row.sections.get("_excluded", []))
     manual = [d for d in row.selected_dois if d not in seeds and d not in row.sections.get("_priority", [])]
@@ -220,11 +224,14 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
     end_date = date(end_year, 12, 31) if payload.year_to else date.today()
     if row.sections.get("_seeds"):
         return guided_search(db, row, payload, query, start_date, end_date)
+    providers = ["Crossref", "OpenAlex"]
+    if payload.use_semantic_scholar:
+        providers.append("Semantic Scholar")
     try:
-        papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex"])
+        papers, warnings = search_all(query, start_date, end_date, 25, providers)
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Pencarian literatur gagal. Sumber sebelumnya tetap tersimpan.") from exc
-    base_failed = len(warnings) >= 2
+    base_failed = len(warnings) >= len(providers)
     science_succeeded = False
     if payload.use_sciencedirect:
         warnings.append("ScienceDirect API dinonaktifkan. Pencarian memakai sumber lain.")

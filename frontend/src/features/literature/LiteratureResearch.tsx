@@ -26,6 +26,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
   const [autoSelect,setAutoSelect]=useState(true);
   const [openOnly,setOpenOnly]=useState(false);
   const [elsevierOnly,setElsevierOnly]=useState(false);
+  const [useSemanticScholar,setUseSemanticScholar]=useState(false);
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
   const [reload, setReload] = useState(0);
@@ -156,16 +157,17 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
       <label className="literature-upload"><FileUp size={19}/><span><strong>Gunakan dokumen sebagai titik awal</strong><small>PDF teks, DOCX, atau TXT · maksimal 5 MB · diproses lokal</small></span><input aria-label="Unggah dokumen penelitian" type="file" accept=".pdf,.docx,.txt" disabled={!!pending} onChange={e=>{const file=e.target.files?.[0]; if(file)void upload(file); e.target.value="";}}/></label>
       {fileInfo && <p className="literature-file">{fileInfo}</p>}
       <label htmlFor="literature-query">Kata kunci penelitian</label>
-      <p>Periksa kata kunci sebelum mencari. Kata kunci dikirim ke {guided?"OpenAlex":"Crossref dan OpenAlex"}; isi dokumen tidak dikirim.</p>
+      <p>Periksa kata kunci sebelum mencari. Kata kunci dikirim ke {guided?"OpenAlex":"Crossref dan OpenAlex"}{useSemanticScholar?" serta Semantic Scholar":""}; isi dokumen tidak dikirim.</p>
       <div className="literature-years"><label htmlFor="literature-year-from">Tahun awal <small>(opsional)</small><input id="literature-year-from" type="number" min="1900" max="2100" value={yearFrom} disabled={!!pending} onChange={e=>setYearFrom(e.target.value)} placeholder="Contoh: 2020"/></label><label htmlFor="literature-year-to">Tahun akhir <small>(opsional)</small><input id="literature-year-to" type="number" min="1900" max="2100" value={yearTo} disabled={!!pending} onChange={e=>setYearTo(e.target.value)} placeholder="Contoh: 2025"/></label></div>
       <div className="literature-options">
         <label><input type="checkbox" checked={openOnly} disabled={!!pending||guided} onChange={e=>setOpenOnly(e.target.checked)}/> Open access</label>
         <label><input type="checkbox" checked={elsevierOnly} disabled={!!pending} onChange={e=>setElsevierOnly(e.target.checked)}/> Penerbit Elsevier</label>
+        <label><input type="checkbox" checked={useSemanticScholar} disabled={!!pending} onChange={e=>setUseSemanticScholar(e.target.checked)}/> Tambah Semantic Scholar</label>
         <label><input type="checkbox" checked={autoSelect} disabled={!!pending} onChange={e=>setAutoSelect(e.target.checked)}/> Pilih otomatis {guided?"hingga 17 artikel tambahan":"10 prioritas"} saat mencari</label>
       </div>
       <p>{guided?"Prioritas mengikuti cakupan kata kunci, kecocokan judul dan abstrak, kedekatan dengan kata kunci ide, lalu tahun terbaru. Untuk mengganti artikel, lepas satu centang dulu.":"Peringkat mengikuti kecocokan judul dan abstrak, lalu tahun terbaru."} Lu bisa mencentang sumber lain setelah pencarian. Pencarian baru memperbarui centang otomatis. Pilihan manual dan sumber yang lu batal pilih tetap diingat.</p>
       {invalidYears && <p className="literature-error" role="alert">Gunakan tahun 1900–2100; tahun awal tidak boleh lebih besar dari tahun akhir.</p>}
-      <form className="literature-search" onSubmit={e=>{e.preventDefault();if(invalidYears)return;void run("search",()=>request<Workspace>(path+"/search",{method:"POST",body:JSON.stringify({query,version:data.version,auto_select:autoSelect,open_only:openOnly,elsevier_only:elsevierOnly,year_from:yearFrom?Number(yearFrom):null,year_to:yearTo?Number(yearTo):null})}));}}>
+      <form className="literature-search" onSubmit={e=>{e.preventDefault();if(invalidYears)return;void run("search",()=>request<Workspace>(path+"/search",{method:"POST",body:JSON.stringify({query,version:data.version,auto_select:autoSelect,open_only:openOnly,elsevier_only:elsevierOnly,use_semantic_scholar:useSemanticScholar,year_from:yearFrom?Number(yearFrom):null,year_to:yearTo?Number(yearTo):null})}));}}>
         <input id="literature-query" disabled={!!pending} value={query} onChange={e=>editQuery(e.target.value)} placeholder="Contoh: solar microgrid energy management" maxLength={300}/>
         <button className="primary-button" type="submit" disabled={!!pending||invalidYears||query.trim().length<3}>{pending==="search"?<LoaderCircle size={16} className="spin"/>:<Search size={16}/>} {pending==="search"?"Mencari...":"Cari literatur"}</button>
       </form>

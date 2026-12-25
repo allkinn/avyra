@@ -256,3 +256,52 @@ def test_openalex_rate_limit_reports_actionable_message(monkeypatch):
     monkeypatch.setenv("OPENALEX_API_KEY", "secret")
     _, warnings = sources.search_all("solar", date(2020,1,1), date(2024,1,1), 10, ["OpenAlex"])
     assert "kuota" in warnings[0] and "secret" not in warnings[0]
+
+
+
+def test_semantic_scholar_opt_in_preserves_default_and_partial_results(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    calls = []
+
+    def search(query, start, end, limit, providers):
+        calls.append(providers)
+        if "Semantic Scholar" not in providers:
+            return [{"doi": "10.1234/old", "title": "Solar sensor", "source": "Crossref"}], []
+        return [
+            {"doi": "10.1234/old", "title": "Solar sensor", "source": "Semantic Scholar",
+             "abstract": "A relevant sensor study", "is_open_access": True},
+            {"doi": "10.1234/new", "title": "Solar energy", "source": "Semantic Scholar"},
+        ], ["OpenAlex: HTTP 429", "Crossref: HTTP 503"]
+
+    monkeypatch.setattr(literature, "search_all", search)
+    first = client.post(url + "/search", json={"query": "solar sensor", "version": 0})
+    first.raise_for_status()
+    original = first.json()["sources"][0]
+    selected = client.put(url + "/sources", json={"dois": [original["doi"]], "version": 1})
+    selected.raise_for_status()
+    result = client.post(url + "/search", json={"query": "solar sensor", "version": 2,
+                                                 "use_semantic_scholar": True})
+    result.raise_for_status()
+    data = result.json()
+    assert calls == [["Crossref", "OpenAlex"], ["Crossref", "OpenAlex", "Semantic Scholar"]]
+    assert data["selected_dois"] == ["10.1234/old"]
+    by_doi = {item["doi"]: item for item in data["sources"]}
+    assert by_doi["10.1234/old"]["number"] == original["number"]
+    assert set(by_doi["10.1234/old"]["sources"]) == {"Crossref", "Semantic Scholar"}
+    assert by_doi["10.1234/old"]["is_open_access"] is True
+    assert by_doi["10.1234/new"]["source"] == "Semantic Scholar"
+    assert len(data["warnings"]) == 2
+
+    monkeypatch.setattr(literature, "search_all", lambda *args: ([], [
+        "OpenAlex: HTTP 429", "Crossref: HTTP 503", "Semantic Scholar: HTTP 429"]))
+    failed = client.post(url + "/search", json={"query": "solar sensor", "version": 3,
+                                                "use_semantic_scholar": True})
+    assert failed.status_code == 502
+    unchanged = client.get(url).json()
+    assert unchanged["version"] == 3
+    assert unchanged["selected_dois"] == ["10.1234/old"]
+    assert len(unchanged["sources"]) == 2
