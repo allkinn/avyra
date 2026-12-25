@@ -17,6 +17,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app.api.v1.routes.discussion import confirmed_plan
 from backend.app.api.v1.routes.supervisor import require_project
 from backend.app.core.database import get_db
 from backend.app.models.project import utc_now
@@ -35,12 +36,15 @@ class SearchInput(BaseModel):
     query: str = Field(min_length=3, max_length=300)
     version: int = Field(ge=0)
     use_sciencedirect: bool = False
+    auto_select: bool = False
+    open_only: bool = False
+    elsevier_only: bool = False
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
 
 
 class SelectionInput(BaseModel):
-    dois: list[str] = Field(max_length=15)
+    dois: list[str] = Field(max_length=100)
     version: int = Field(ge=0)
 
 
@@ -99,7 +103,9 @@ def snapshot(row: ProposalWorkspace, query: str = "", warnings: list[str] | None
         sources.append({**source, "relevance_score": score, "matched_terms": matches})
     if query:
         sources.sort(key=lambda source: (-source["relevance_score"], source["number"]))
-    return {"version": row.version, "sources": sources, "selected_dois": row.selected_dois,
+    return {"version": row.version, "sources": sources,
+            "has_draft": any(row.sections.get(k, "").strip() for k in ("bab1", "bab2", "bab3")),
+            "priority": row.sections.get("_priority", []), "selected_dois": row.selected_dois,
             "warnings": warnings or [], "sciencedirect_configured": bool(os.getenv("ELSEVIER_API_KEY", "").strip())}
 
 
@@ -153,7 +159,9 @@ def search_sciencedirect(query: str, year_from: int | None = None, year_to: int 
 
 @router.get("")
 def get_literature(project_id: str, query: str = "", db: Session = Depends(get_db)) -> dict:
-    return snapshot(workspace(db, project_id), query[:300])
+    row = workspace(db, project_id)
+    plan = confirmed_plan(db, require_project(db, project_id))
+    return {**snapshot(row, query[:300] or (plan or {}).get("keywords", "")), "direction": plan}
 
 
 @router.post("/search")
@@ -190,10 +198,12 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
     retained = [dict(x) for x in row.sources]
     by_doi = {item.get("doi"): item for item in retained}
     next_marker = max((item.get("number", 0) for item in retained), default=0) + 1
+    found = set()
     for paper in deduplicate_papers(papers):
         doi = normalize_doi(str(paper.get("doi") or ""))
         if not DOI.fullmatch(doi) or paper.get("is_retracted"):
             continue
+        found.add(doi)
         if doi in by_doi:
             existing = by_doi[doi]
             for key in ("abstract", "authors", "venue", "publisher", "year", "is_open_access", "oa_status", "open_access_pdf"):
@@ -204,8 +214,9 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
             existing["sources"] = list(dict.fromkeys(item for item in found_sources + additions if item))
             continue
         if len(retained) >= 100:
-            warnings.append("Batas 100 sumber per riset tercapai.")
-            break
+            if len(warnings) == 0 or not warnings[-1].startswith("Batas 100"):
+                warnings.append("Batas 100 sumber per riset tercapai. Hapus sumber lama untuk menambah artikel.")
+            continue
         link = str(paper.get("open_access_pdf") or "")
         if urlparse(link).scheme != "https":
             link = ""
@@ -217,8 +228,46 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         retained.append(record)
         by_doi[doi] = record
         next_marker += 1
-    row = save(db, row, payload.version, sources=retained)
+    changes = {}
+    if payload.auto_select:
+        # Only hits from this search are eligible. Keep previous explicit choices and opt-outs.
+        excluded = set(row.sections.get("_excluded", []))
+        eligible = []
+        for item in retained:
+            if item["doi"] not in found or item["doi"] in excluded:
+                continue
+            year = item.get("year")
+            if (payload.year_from or payload.year_to) and not (year and start_year <= year <= end_year):
+                continue
+            if payload.open_only and item.get("is_open_access") is not True:
+                continue
+            if payload.elsevier_only and "elsevier" not in (item.get("publisher") or "").lower():
+                continue
+            score, _ = rank(item, query)
+            if score > 0:
+                eligible.append((-score, -int(year or 0), item["doi"]))
+        previous = row.sections.get("_priority", [])
+        manual = [d for d in row.selected_dois if d not in previous]
+        ordered = [d for _, _, d in sorted(eligible) if d not in manual]
+        priority = ordered[:10]
+        if eligible:
+            chosen = manual + priority
+            changes["sections"] = {**row.sections, "_priority": priority}
+            if chosen != row.selected_dois:
+                changes.update(selected_dois=chosen, review="")
+                changes["sections"]["_revision_preview"] = None
+        if len(eligible) < 10:
+            warnings.append(f"Hanya {len(eligible)} sumber relevan dari pencarian ini yang lolos filter dan belum dikecualikan. Coba perluas rentang atau kata kunci.")
+        if not eligible and row.selected_dois:
+            warnings.append("Pilihan sebelumnya tetap tersimpan. Periksa lagi sebelum menyusun draf.")
+    row = save(db, row, payload.version, sources=retained, **changes)
     return snapshot(row, query, warnings)
+
+
+def selection_notes(row, chosen):
+    excluded = (set(row.sections.get("_excluded", [])) | set(row.selected_dois)) - set(chosen)
+    return {**row.sections, "_revision_preview": None, "_excluded": sorted(excluded),
+            "_priority": [d for d in row.sections.get("_priority", []) if d in chosen]}
 
 
 @router.put("/sources")
@@ -227,7 +276,8 @@ def select_sources(project_id: str, payload: SelectionInput, query: str = "", db
     available = {source["doi"] for source in row.sources}
     if len(set(payload.dois)) != len(payload.dois) or not set(payload.dois).issubset(available):
         raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
-    return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review=""), query[:300])
+    return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review="",
+                         sections=selection_notes(row, payload.dois)), query[:300])
 
 
 @router.put("/matrix")
@@ -253,6 +303,7 @@ def remove_source(project_id: str, payload: RemoveInput, query: str = "", db: Se
         raise HTTPException(status_code=409, detail="Sumber masih dikutip di draf proposal. Hapus atau ubah sitasinya dahulu.")
     return snapshot(save(db, row, payload.version,
         sources=[item for item in row.sources if item.get("doi") != payload.doi],
+        sections=selection_notes(row, [doi for doi in row.selected_dois if doi != payload.doi]),
         selected_dois=[doi for doi in row.selected_dois if doi != payload.doi], review=""), query[:300])
 
 

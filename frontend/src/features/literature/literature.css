@@ -49,3 +49,14 @@
 .matrix-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0; }
 .matrix-fields label { display: grid; gap: 5px; color: var(--text); }
 .matrix-fields textarea { min-height: 80px; resize: vertical; padding: 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--bg); font: inherit; }
+
+.literature-direction,.literature-offer {border:1px solid #62e6d040;border-radius:12px;padding:15px;background:#62e6d008;color:var(--teal);font-size:13px}
+.literature-direction summary {cursor:pointer}
+.literature-direction p {margin:12px 0;white-space:pre-wrap}
+.literature-options,.literature-offer,.literature-links {display:flex;flex-wrap:wrap;gap:14px}
+.literature-options {font-size:12px;padding:7px 0;accent-color:var(--teal)}
+.literature-options label {display:flex;gap:6px;align-items:center}
+.literature-offer {margin-top:18px;align-items:center;justify-content:space-between}
+.literature-offer>div:first-child {flex:1 1 300px}
+.literature-offer>div:last-child {display:grid;gap:8px}
+.literature-badges .priority-mark {color:var(--teal);border-color:#62e6d055;background:#62e6d00d}

@@ -1,0 +1,25 @@
+.stage-tabs {overflow-x:auto;white-space:nowrap}
+.discussion {font-size:13px;line-height:1.6}
+.discussion .message-bubble {font-size:13px;overflow-wrap:anywhere}
+.discussion .chat-panel-header strong {font-size:14px}
+.discussion .chat-panel-header small, .discussion .guided-pill {font-size:11px}
+.discussion .chat-messages {max-height:55vh}
+.idea-turn,.idea-document {display:grid;gap:12px}
+.idea-prompts,.idea-foot,.idea-foot label,.idea-wait {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.idea-prompts,.idea-foot,.idea-document,.discussion-alert {padding:10px 18px}
+.idea-foot,.idea-plan p,.idea-document {color:var(--muted);font-size:12px}
+.idea-foot label {position:relative;overflow:hidden;cursor:pointer}
+.idea-foot input {position:absolute;inset:0;opacity:0;cursor:pointer}
+.idea-foot label:focus-within {outline:2px solid var(--teal)}
+.idea-foot label,.idea-wait,.idea-item span,.discussion summary {color:var(--teal)}
+.idea-prompts button,.discussion-alert button,.idea-document button {font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--teal)}
+.discussion-alert {color:#ffcb98;background:#ff904010}
+.discussion-alert button {margin-left:8px}
+.idea-document textarea {color:var(--text);background:var(--bg);font:inherit;padding:8px;border:1px solid var(--line);resize:vertical}
+.idea-plan {min-width:0;overflow-wrap:anywhere}
+.idea-plan p {white-space:pre-wrap;margin:4px 0 8px}
+.idea-item {display:flex;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.idea-summary,.idea-plan details {margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.idea-plan button {margin-top:12px}
+.discussion summary {cursor:pointer;margin-bottom:10px}
+@media(max-width:950px){.discussion{grid-template-columns:minmax(0,1fr)}}

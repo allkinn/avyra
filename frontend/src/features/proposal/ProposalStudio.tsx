@@ -10,7 +10,7 @@ const progress:Record<ActionKind,string>={search:"Mencari literatur di Crossref.
 
 type Revision = {feedback:string; analysis:string; questions:string; sections:Sections};
 type RevisionRound = {round:number; at:string; feedback:string; analysis:string; questions:string; chapters:(keyof Sections)[]; before:Sections; after:Sections};
-type Workspace = {version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string; revision_preview:Revision|null; revision_history:RevisionRound[]; proposal_status:string};
+type Workspace = {direction?:{summary:string}|null;version:number; sources:Source[]; selected_dois:string[];sections:Sections;review:string; revision_preview:Revision|null; revision_history:RevisionRound[]; proposal_status:string};
 const labels:Record<keyof Sections,string> = {bab1:"BAB I · Pendahuluan",bab2:"BAB II · Tinjauan pustaka",bab3:"BAB III · Metodologi"};
 const empty:Sections={bab1:"",bab2:"",bab3:""};
 
@@ -63,7 +63,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     try{localStorage.setItem(draftKey,JSON.stringify({sections:next,version}));}catch{/* Editor remains usable. */}
   }
   function apply(result:Workspace, updateSections=false){
-    setData(result);
+    setData({...result,direction:data?.direction});
     if(updateSections){setSections(result.sections);setDirty(false);setStale(false);try{localStorage.removeItem(draftKey);}catch{/* optional */}}
     else if(dirty)cache(sections,result.version);
   }
@@ -116,6 +116,7 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
   const unknown=[...new Set(cited.filter(n=>!data.sources.some(s=>s.number===n)))];
   return <section className="proposal-editor panel">
     <div className="section-kicker">PROPOSAL STUDIO</div><h2>Susun proposal Bab I–III</h2>
+    {data.direction&&<div className="proposal-review"><strong>Arah TA dari diskusi</strong><p>{data.direction.summary}</p></div>}
     <p>Topik yang dicatat untuk pembimbing: <strong>{topic||"Belum ada ringkasan topik"}</strong></p>
     <p className="proposal-warning">Pencarian memakai metadata dan abstrak Crossref jika tersedia. Periksa relevansi dan isi artikel lengkap sebelum memakai sitasi. Struktur resmi prodi belum dikonfirmasi. Bila topik pernah diperbaiki, pastikan draf dan sumber masih sesuai persetujuan terbaru.</p>
     {(pending||error||notice)&&<div className={"proposal-toast "+(error?"is-error":notice?"is-success":"is-loading")} role={error?"alert":"status"} aria-live={error?"assertive":"polite"}>
@@ -133,13 +134,13 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
       <button disabled={busy||stale||query.trim().length<3}>{pending==="search"?<LoaderCircle className="spin" size={16}/>:<Search size={16}/>} {pending==="search"?"Mencari...":"Cari"}</button>
     </form>
     <div className="proposal-sources">{data.sources.length===0?<p>Belum ada hasil pencarian.</p>:data.sources.map(source=><label key={source.doi} className="proposal-source">
-      <input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={busy||stale||(!data.selected_dois.includes(source.doi)&&data.selected_dois.length>=15)} onChange={e=>{
+      <input type="checkbox" checked={data.selected_dois.includes(source.doi)} disabled={busy||stale} onChange={e=>{
         const dois=e.target.checked?[...data.selected_dois,source.doi]:data.selected_dois.filter(x=>x!==source.doi);
         void action("sources",v=>request(path+"/sources",json("PUT",{dois,version:v})),"Pilihan sumber disimpan.");
       }}/><span><strong>[S{source.number}] {source.title}</strong><small>{source.authors || "Penulis belum tersedia"} · {source.year||"Tahun belum tersedia"} · {source.venue}</small>
       {source.abstract&&<small>Abstrak tersedia untuk penyusunan AI.</small>}<a href={"https://doi.org/"+encodeURIComponent(source.doi)} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}>DOI {source.doi}</a></span>
     </label>)}</div>
-    <p className="proposal-source-count">{data.selected_dois.length} dari 15 sumber dipilih.</p>
+    <p className="proposal-source-count">{data.selected_dois.length} dari {data.sources.length} sumber dipilih.</p>
     <h3>2. Susun dan simpan draf</h3>
     <p>Pilih sumber, atur model di AI Settings, lalu buat draf. Penanda [S1] dan seterusnya merujuk pada daftar di atas. Periksa semua klaim dan sitasi. DOCX memakai pedoman tugas akhir sebagai acuan sementara; format khusus proposal prodi perlu dikonfirmasi.</p>
     <div className="proposal-actions">

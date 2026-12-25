@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select, update
 from backend.app.models.ai_gateway import AIUsageEvent
+from backend.app.models.discussion import Discussion
 from backend.app.models.conversation import ProjectMessage
 from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
@@ -94,7 +95,7 @@ def delete_project(project_id: str, db: Session = Depends(get_db)) -> None:
     project = get_project(project_id, db)
     # SQLite connections may have FK enforcement disabled. Mirror the schema
     # explicitly in one transaction, retaining anonymous usage accounting.
-    for model in (ProjectMessage, SupervisorReview, ProposalWorkspace):
+    for model in (ProjectMessage, SupervisorReview, ProposalWorkspace, Discussion):
         db.execute(delete(model).where(model.project_id == project_id))
     db.execute(
         update(AIUsageEvent).where(AIUsageEvent.project_id == project_id).values(project_id=None)

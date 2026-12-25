@@ -1,10 +1,6 @@
 from __future__ import annotations
 
 import json
-import io
-import zipfile
-
-import fitz
 import re
 from datetime import date
 
@@ -17,6 +13,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.routes.ai import GenerateMessage, GenerateRequest, generate_text
+from backend.app.api.v1.routes.discussion import confirmed_plan
+from backend.app.api.v1.routes.literature import selection_notes
 from backend.app.api.v1.routes.supervisor import require_project
 from backend.app.core.database import get_db
 from backend.app.models.project import utc_now
@@ -24,7 +22,7 @@ from backend.app.models.project import ResearchProject
 from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 from litreview.sources import search_crossref
-from litreview.document import extract_document_text, clean_text
+from backend.app.services.text_upload import read_text_upload
 from backend.app.services.proposal_docx import build_proposal_docx, normalize_placeholders
 
 router = APIRouter(prefix="/projects/{project_id}/proposal", tags=["proposal studio"])
@@ -37,7 +35,7 @@ class SearchRequest(BaseModel):
 
 
 class SelectionRequest(BaseModel):
-    dois: list[str] = Field(max_length=15)
+    dois: list[str] = Field(max_length=100)
     version: int = Field(ge=0)
 
 
@@ -69,6 +67,8 @@ class ProposalDecision(BaseModel):
 
 
 class AIRequest(BaseModel):
+    first_only: bool = False
+    direction_version: int | None = Field(default=None, ge=0)
     version: int = Field(ge=0)
     confirm_cloud_data_transfer: bool = False
 
@@ -114,7 +114,7 @@ def read(row):
 @router.get("")
 def get_workspace(project_id: str, db: Session = Depends(get_db)):
     _, row = workspace(db, project_id)
-    return read(row)
+    return {**read(row), "direction": confirmed_plan(db, require_project(db, project_id))}
 
 
 @router.post("/search")
@@ -149,7 +149,7 @@ def select_sources(project_id: str, payload: SelectionRequest, db: Session = Dep
     available = {p["doi"] for p in row.sources}
     if len(set(payload.dois)) != len(payload.dois) or not set(payload.dois).issubset(available):
         raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
-    return save(db, row, payload.version, selected_dois=payload.dois, sections={**row.sections, "_revision_preview": None}, review="")
+    return save(db, row, payload.version, selected_dois=payload.dois, sections=selection_notes(row, payload.dois), review="")
 
 
 @router.put("")
@@ -166,18 +166,46 @@ def selected_sources(row):
 def ask_model(db, project, row, payload, agent, instructions, input_data):
     if payload.version != row.version:
         raise HTTPException(status_code=409, detail="Draf telah berubah. Muat ulang sebelum melanjutkan.")
+    plan = confirmed_plan(db, project)
+    if isinstance(payload, AIRequest) and payload.direction_version is not None and payload.direction_version != (plan or {}).get("version", 0):
+        raise HTTPException(409, "Arah diskusi berubah. Muat ulang untuk meninjau rangkuman terbaru.")
+    if plan:
+        input_data["arah_disepakati_mahasiswa"] = plan["summary"]
+        instructions += " Gunakan arah yang disepakati mahasiswa untuk membingkai proposal. Jika berbeda dari topik pembimbing, jangan klaim dosen telah menyetujui perubahan."
+    # Keep citation markers for every selected paper. Allocate remaining space to
+    # abstracts without leaking private matrix notes or breaking the gateway limit.
+    refs = input_data.pop("sumber_metadata_dan_abstrak", [])
+    title_limit = min(300, 15000 // max(len(refs), 1))
+    compact = [{"marker": r["marker"], "year": r.get("year"),
+                "title": str(r.get("title") or "")[:title_limit]} for r in refs]
+    input_data["sumber_metadata_dan_abstrak"] = compact
+    remaining = 40000 - len(json.dumps(input_data, ensure_ascii=False))
+    for index, (ref, item) in enumerate(zip(refs, compact)):
+        abstract = str(ref.get("abstract") or "")
+        budget = remaining // (len(refs) - index) - 20
+        if abstract and budget > 0:
+            snippet = abstract[:budget]
+            while len(json.dumps(snippet, ensure_ascii=False)) > budget + 2:
+                snippet = snippet[:len(snippet) * 9 // 10]
+            item["abstract"] = snippet
+            remaining -= len(json.dumps(snippet, ensure_ascii=False)) + 14
     content = json.dumps(input_data, ensure_ascii=False)
     if len(content) > 40000:
         raise HTTPException(status_code=422, detail="Materi terlalu panjang untuk satu permintaan AI. Ringkas draf atau profil lalu coba lagi.")
     result = generate_text(GenerateRequest(project_id=project.id, agent_key=agent, system_instruction=instructions,
         messages=[GenerateMessage(role="user", content=content)], max_output_tokens=6000,
         confirm_cloud_data_transfer=payload.confirm_cloud_data_transfer), db)
+    db.expire_all()
+    if confirmed_plan(db, project) != plan:
+        raise HTTPException(409, "Arah diskusi berubah. Buka ulang proposal sebelum mencoba lagi.")
     return result["content"].strip()
 
 
 @router.post("/generate")
 def generate(project_id: str, payload: AIRequest, db: Session = Depends(get_db)):
     project, row = workspace(db, project_id)
+    if payload.first_only and any(row.sections.get(k, "").strip() for k in SECTION_KEYS):
+        raise HTTPException(409, "Draf sudah ada. Buka Proposal Studio untuk meninjaunya.")
     refs = selected_sources(row)
     if not refs:
         raise HTTPException(status_code=422, detail="Cari dan pilih sedikitnya satu sumber dahulu.")
@@ -222,37 +250,7 @@ def review(project_id: str, payload: AIRequest, db: Session = Depends(get_db)):
 @router.post("/revision/document")
 async def read_revision_document(project_id: str, request: Request, filename: str = "", db: Session = Depends(get_db)):
     workspace(db, project_id)
-    name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:180]
-    if not name.lower().endswith((".pdf", ".docx", ".txt")):
-        raise HTTPException(status_code=422, detail="Gunakan PDF teks, DOCX, atau TXT.")
-    chunks, size = [], 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > 5 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="Dokumen maksimal 5 MB.")
-        chunks.append(chunk)
-    data = b"".join(chunks)
-    if not data:
-        raise HTTPException(status_code=422, detail="Dokumen kosong.")
-    try:
-        if name.lower().endswith(".docx"):
-            with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                if sum(item.file_size for item in archive.infolist()) > 30 * 1024 * 1024:
-                    raise ValueError("Dokumen terlalu besar.")
-        if name.lower().endswith(".pdf"):
-            with fitz.open(stream=data, filetype="pdf") as document:
-                if len(document) > 100:
-                    raise ValueError("Maksimal 100 halaman.")
-                text = clean_text("\n".join(page.get_text("text") for page in document))
-        else:
-            text = extract_document_text(name, data)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail="Dokumen tidak dapat dibaca. Gunakan file valid dengan teks yang dapat disalin.") from exc
-    if len(text.strip()) < 3:
-        raise HTTPException(status_code=422, detail="Tidak ada teks yang dapat dibaca. PDF hasil pindai perlu OCR terlebih dahulu.")
-    if len(text) > 8000:
-        raise HTTPException(status_code=422, detail="Teks lebih dari 8.000 karakter. Ringkas catatan dosen dan unggah kembali.")
-    return {"filename": name, "text": text}
+    return await read_text_upload(request, filename)
 
 
 @router.post("/revision")
