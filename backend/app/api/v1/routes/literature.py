@@ -184,8 +184,8 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
         try:
             papers.extend(search_sciencedirect(query, payload.year_from, payload.year_to))
             science_succeeded = True
-        except ValueError:
-            warnings.append("ScienceDirect: periksa format respons dan pastikan kata kunci tidak lebih dari 250 karakter.")
+        except ValueError as exc:
+            warnings.append("ScienceDirect: " + str(exc))
         except (requests.RequestException, TypeError, KeyError) as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
             warnings.append(f"ScienceDirect: {'HTTP ' + str(status) if status else 'belum tersedia; periksa konfigurasi dan hak akses institusi'}.")

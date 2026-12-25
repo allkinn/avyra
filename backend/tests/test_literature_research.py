@@ -246,3 +246,20 @@ def test_matrix_is_persisted_per_source_and_rejects_stale_updates(client, monkey
     assert client.get(url).json()["sources"][0]["matrix"]["evidence"] == "Halaman 3"
     assert client.put(url + "/matrix", json=payload).status_code == 409
     assert client.put(url + "/matrix", json={**payload, "doi": "10.1234/missing", "version": response.json()["version"]}).status_code == 404
+
+
+def test_openalex_rate_limit_reports_actionable_message(monkeypatch):
+    from datetime import date
+    import requests
+    from litreview import sources
+    def limited(*args, **kwargs):
+        response = requests.Response()
+        response.status_code = 429
+        raise requests.HTTPError(response=response)
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    monkeypatch.setattr(sources, "search_openalex", limited)
+    results, warnings = sources.search_all("solar", date(2020,1,1), date(2024,1,1), 10, ["OpenAlex"])
+    assert not results and "429" in warnings[0] and "OPENALEX_API_KEY" in warnings[0]
+    monkeypatch.setenv("OPENALEX_API_KEY", "secret")
+    _, warnings = sources.search_all("solar", date(2020,1,1), date(2024,1,1), 10, ["OpenAlex"])
+    assert "kuota" in warnings[0] and "secret" not in warnings[0]

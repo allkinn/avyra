@@ -224,6 +224,10 @@ def search_all(query: str, start_date: date, end_date: date, limit: int, enabled
                 results.extend(future.result())
             except requests.RequestException as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
+                if source == "OpenAlex" and status == 429:
+                    configured = bool(os.getenv("OPENALEX_API_KEY", "").strip())
+                    errors.append("OpenAlex: HTTP 429. " + ("Batas permintaan atau kuota tercapai; tunggu lalu coba lagi dan periksa kuota API key." if configured else "Permintaan dibatasi. Atur OPENALEX_API_KEY di backend dan mulai ulang, lalu periksa kuota jika masih dibatasi."))
+                    continue
                 detail = f"HTTP {status}" if status else "network or provider error"
                 errors.append(f"{source}: {detail}. Check provider availability and API limits.")
             except Exception as exc:
