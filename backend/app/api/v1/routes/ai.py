@@ -15,7 +15,6 @@ from backend.app.ai.domain import AIMessage, GenerationRequest, ProviderError
 from backend.app.ai.gateway import (
     AGENT_KEYS,
     AIRoutingError,
-    LOCAL_OWNER_ID,
     generate as gateway_generate,
     get_or_create_preferences,
     refresh_model_catalog,
@@ -29,6 +28,7 @@ from backend.app.ai.providers import (
     validate_local_ollama_url,
 )
 from backend.app.core.database import get_db
+from backend.app.core.identity import current_owner
 from backend.app.models.ai_gateway import (
     AIAgentAssignment,
     AIModelCatalog,
@@ -40,7 +40,6 @@ from backend.app.models.project import ResearchProject
 
 router = APIRouter(prefix="/ai", tags=["AI Gateway"])
 CLOUD_PROVIDERS = {"openai", "anthropic", "gemini", "deepseek"}
-from backend.app.core.identity import current_owner
 
 def owner_id():
     return current_owner.get()

@@ -7,6 +7,6 @@ from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 
 __all__ = [
-    "AIAgentAssignment", "AIModelCatalog", "AIPreference", "AIProviderConnection",
+    "Account", "AccountSession", "AIAgentAssignment", "AIModelCatalog", "AIPreference", "AIProviderConnection",
     "AIUsageEvent", "Discussion", "ProjectMessage", "ResearchProject", "SupervisorReview", "ProposalWorkspace",
 ]
