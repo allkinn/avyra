@@ -102,7 +102,7 @@ def snapshot(row: ProposalWorkspace, query: str = "", warnings: list[str] | None
     return {"version": row.version, "sources": sources,
             "has_draft": any(row.sections.get(k, "").strip() for k in ("bab1", "bab2", "bab3")),
             "priority": row.sections.get("_priority", []), "selected_dois": row.selected_dois,
-            "warnings": warnings or [], "sciencedirect_configured": bool(os.getenv("ELSEVIER_API_KEY", "").strip())}
+            "warnings": warnings or [], "sciencedirect_configured": False}
 
 
 def save(db: Session, row: ProposalWorkspace, version: int, **values) -> ProposalWorkspace:
@@ -181,14 +181,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
     base_failed = len(warnings) >= 2
     science_succeeded = False
     if payload.use_sciencedirect:
-        try:
-            papers.extend(search_sciencedirect(query, payload.year_from, payload.year_to))
-            science_succeeded = True
-        except ValueError as exc:
-            warnings.append("ScienceDirect: " + str(exc))
-        except (requests.RequestException, TypeError, KeyError) as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            warnings.append(f"ScienceDirect: {'HTTP ' + str(status) if status else 'belum tersedia; periksa konfigurasi dan hak akses institusi'}.")
+        warnings.append("ScienceDirect API dinonaktifkan. Pencarian memakai sumber lain.")
     if not papers and base_failed and not science_succeeded:
         raise HTTPException(status_code=502, detail="Pencarian gagal di sumber metadata. Periksa koneksi atau kuota; sumber lama tetap tersimpan.")
     retained = [dict(x) for x in row.sources]
@@ -340,37 +333,7 @@ def download_sciencedirect_pdf(project_id: str, doi: str, db: Session = Depends(
     source = next((item for item in row.sources if item.get("doi") == doi), None)
     if not source or not DOI.fullmatch(doi):
         raise HTTPException(status_code=404, detail="Sumber tidak ditemukan di riset ini.")
-    key = os.getenv("ELSEVIER_API_KEY", "").strip()
-    if not key:
-        raise HTTPException(status_code=409, detail="API ScienceDirect belum dikonfigurasi di backend.")
-    headers = {"X-ELS-APIKey": key, "Accept": "application/pdf"}
-    token = os.getenv("ELSEVIER_INST_TOKEN", "").strip()
-    if token:
-        headers["X-ELS-Insttoken"] = token
-    response = None
-    try:
-        response = requests.get("https://api.elsevier.com/content/article/doi/" + quote(doi, safe=""),
-            headers=headers, timeout=(5, 35), stream=True, allow_redirects=False)
-        if response.status_code in (401, 403):
-            raise HTTPException(status_code=403, detail="ScienceDirect menolak akses PDF. Periksa hak akses API, institusi, dan artikel ini.")
-        if response.status_code == 404:
-            raise HTTPException(status_code=404, detail="PDF tidak ditemukan di ScienceDirect untuk DOI ini.")
-        if not 200 <= response.status_code < 300:
-            raise HTTPException(status_code=502, detail=f"ScienceDirect belum dapat menyediakan PDF (HTTP {response.status_code}).")
-        data = bytearray()
-        for chunk in response.iter_content(chunk_size=65536):
-            data.extend(chunk)
-            if len(data) > MAX_ARTICLE_PDF:
-                raise HTTPException(status_code=413, detail="PDF melebihi batas unduhan 20 MB.")
-        if not data.startswith(b"%PDF-"):
-            raise HTTPException(status_code=502, detail="ScienceDirect tidak mengembalikan PDF yang valid. Coba buka artikel melalui DOI.")
-        return Response(content=bytes(data), media_type="application/pdf",
-            headers={"Content-Disposition": f'attachment; filename="avyra-source-{int(source["number"])}.pdf"', "Cache-Control": "no-store"})
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail="Tidak dapat menghubungi ScienceDirect. Periksa koneksi dan coba lagi.") from exc
-    finally:
-        if response is not None:
-            response.close()
+    raise HTTPException(status_code=410, detail="Unduh melalui API ScienceDirect dinonaktifkan. Buka artikel melalui DOI.")
 
 
 @router.post("/document")

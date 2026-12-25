@@ -26,7 +26,6 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
   const [autoSelect,setAutoSelect]=useState(true);
   const [openOnly,setOpenOnly]=useState(false);
   const [elsevierOnly,setElsevierOnly]=useState(false);
-  const [useScienceDirect,setUseScienceDirect]=useState(false);
   const [yearFrom, setYearFrom] = useState("");
   const [yearTo, setYearTo] = useState("");
   const [reload, setReload] = useState(0);
@@ -151,14 +150,12 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
       <div className="literature-years"><label htmlFor="literature-year-from">Tahun awal <small>(opsional)</small><input id="literature-year-from" type="number" min="1900" max="2100" value={yearFrom} disabled={!!pending} onChange={e=>setYearFrom(e.target.value)} placeholder="Contoh: 2020"/></label><label htmlFor="literature-year-to">Tahun akhir <small>(opsional)</small><input id="literature-year-to" type="number" min="1900" max="2100" value={yearTo} disabled={!!pending} onChange={e=>setYearTo(e.target.value)} placeholder="Contoh: 2025"/></label></div>
       <div className="literature-options">
         <label><input type="checkbox" checked={openOnly} disabled={!!pending} onChange={e=>setOpenOnly(e.target.checked)}/> Open access</label>
-        <label><input type="checkbox" checked={useScienceDirect} disabled={!!pending||!data.sciencedirect_configured} onChange={e=>setUseScienceDirect(e.target.checked)}/> Cari lewat API ScienceDirect</label>
         <label><input type="checkbox" checked={elsevierOnly} disabled={!!pending} onChange={e=>setElsevierOnly(e.target.checked)}/> Penerbit Elsevier</label>
         <label><input type="checkbox" checked={autoSelect} disabled={!!pending} onChange={e=>setAutoSelect(e.target.checked)}/> Pilih otomatis 10 prioritas saat mencari</label>
       </div>
-      {!data.sciencedirect_configured&&<p>Untuk mengaktifkan ScienceDirect, atur ELSEVIER_API_KEY di backend dan mulai ulang AVYRA.</p>}
       <p>Peringkat mengikuti kecocokan judul dan abstrak, lalu tahun terbaru. Lu bisa mencentang sumber lain setelah pencarian. Pencarian baru memperbarui centang otomatis. Pilihan manual dan sumber yang lu batal pilih tetap diingat.</p>
       {invalidYears && <p className="literature-error" role="alert">Gunakan tahun 1900–2100; tahun awal tidak boleh lebih besar dari tahun akhir.</p>}
-      <form className="literature-search" onSubmit={e=>{e.preventDefault();if(invalidYears)return;void run("search",()=>request<Workspace>(path+"/search",{method:"POST",body:JSON.stringify({query,version:data.version,auto_select:autoSelect,use_sciencedirect:useScienceDirect,open_only:openOnly,elsevier_only:elsevierOnly,year_from:yearFrom?Number(yearFrom):null,year_to:yearTo?Number(yearTo):null})}));}}>
+      <form className="literature-search" onSubmit={e=>{e.preventDefault();if(invalidYears)return;void run("search",()=>request<Workspace>(path+"/search",{method:"POST",body:JSON.stringify({query,version:data.version,auto_select:autoSelect,open_only:openOnly,elsevier_only:elsevierOnly,year_from:yearFrom?Number(yearFrom):null,year_to:yearTo?Number(yearTo):null})}));}}>
         <input id="literature-query" disabled={!!pending} value={query} onChange={e=>editQuery(e.target.value)} placeholder="Contoh: solar microgrid energy management" maxLength={300}/>
         <button className="primary-button" type="submit" disabled={!!pending||invalidYears||query.trim().length<3}>{pending==="search"?<LoaderCircle size={16} className="spin"/>:<Search size={16}/>} {pending==="search"?"Mencari...":"Cari literatur"}</button>
       </form>
@@ -175,7 +172,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
         <div className="literature-badges">{data.priority?.includes(source.doi)&&<span className="priority-mark">Prioritas {data.priority.indexOf(source.doi)+1}</span>}<span>{source.is_open_access===true?"Open access":source.is_open_access===false?"Tidak teridentifikasi open access":"Akses belum diketahui"}</span><span>Kuartil belum diketahui</span><span>{source.publisher ? "Penerbit: " + source.publisher : "Penerbit belum diketahui"}</span>{(source.sources?.length ? source.sources : source.source ? [source.source] : []).filter(Boolean).map(name=><span key={name}>{name}</span>)}</div>
         {source.matched_terms?.length ? <small>Cocok dengan: {source.matched_terms.join(", ")}</small> : <small>Belum ada kecocokan kata pada judul atau abstrak yang tersedia.</small>}
         {source.abstract ? <details><summary>Lihat abstrak</summary><p>{source.abstract}</p></details> : <small>Abstrak belum tersedia; buka artikel untuk memeriksa isi.</small>}
-        <div className="literature-links"><a href={"https://doi.org/"+encodeURIComponent(source.doi)} target="_blank" rel="noopener noreferrer">Buka DOI ↗</a>{source.is_open_access===true&&source.open_access_pdf?.startsWith("https://")&&<a href={source.open_access_pdf} target="_blank" rel="noopener noreferrer">Buka / unduh akses terbuka ↗</a>}{data.sciencedirect_configured&&<a href={API_BASE_URL+path+"/sciencedirect.pdf?doi="+encodeURIComponent(source.doi)} target="_blank" rel="noopener noreferrer">Unduh PDF ScienceDirect</a>}<a onClick={()=>recordCitation(projectId, source.title)} href={API_BASE_URL+path+"/citations.ris?doi="+encodeURIComponent(source.doi)} download>Unduh sitasi RIS</a><button type="button" disabled={!!pending} onClick={()=>removeSource(source)}>Hapus sumber</button></div>
+        <div className="literature-links"><a href={"https://doi.org/"+encodeURIComponent(source.doi)} target="_blank" rel="noopener noreferrer">Buka DOI ↗</a>{source.is_open_access===true&&source.open_access_pdf?.startsWith("https://")&&<a href={source.open_access_pdf} target="_blank" rel="noopener noreferrer">Buka / unduh akses terbuka ↗</a>}<a onClick={()=>recordCitation(projectId, source.title)} href={API_BASE_URL+path+"/citations.ris?doi="+encodeURIComponent(source.doi)} download>Unduh sitasi RIS</a><button type="button" disabled={!!pending} onClick={()=>removeSource(source)}>Hapus sumber</button></div>
         {data.selected_dois.includes(source.doi) && <MatrixEditor key={source.doi} source={source} disabled={!!pending} onSave={matrix=>run("matrix",()=>request<Workspace>(path+"/matrix?query="+encodeURIComponent(query),{method:"PUT",body:JSON.stringify({doi:source.doi,version:data.version,...matrix})}))}/>}
       </div>
     </article>)}</div>}

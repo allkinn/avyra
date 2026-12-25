@@ -149,8 +149,8 @@ def test_sciencedirect_duplicate_keeps_both_provider_labels_and_selected_marker(
     data = response.json()
     assert data["selected_dois"] == ["10.1234/a"]
     assert data["sources"][0]["number"] == first["sources"][0]["number"]
-    assert set(data["sources"][0]["sources"]) == {"Crossref", "ScienceDirect"}
-    assert data["sources"][0]["is_open_access"] is True
+    assert set(data["sources"][0]["sources"]) == {"Crossref"}
+    assert "dinonaktifkan" in data["warnings"][0]
 
 
 def test_year_filter_reaches_providers_and_rejects_invalid_range(client, monkeypatch):
@@ -166,10 +166,10 @@ def test_year_filter_reaches_providers_and_rejects_invalid_range(client, monkeyp
     response = client.post(url + "/search", json={"query": "solar microgrid", "version": 0, "year_from": 2020, "year_to": 2024, "use_sciencedirect": True})
     assert response.status_code == 200
     assert calls[0][1:3] == (date(2020, 1, 1), date(2024, 12, 31))
-    assert calls[1] == ("solar microgrid", 2020, 2024)
+    assert len(calls) == 1
     bad = client.post(url + "/search", json={"query": "solar microgrid", "version": 1, "year_from": 2024, "year_to": 2020})
     assert bad.status_code == 422
-    assert len(calls) == 2
+    assert len(calls) == 1
 
 
 def test_ris_export_selected_sources_and_single_source(client, monkeypatch):
@@ -220,15 +220,8 @@ def test_sciencedirect_download_requires_valid_pdf_and_honors_denial(client, mon
         return FakeResponse(200, b"%PDF-1.4\nexample")
     monkeypatch.setattr(literature.requests, "get", get)
     result = client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"})
-    assert result.status_code == 200 and result.content.startswith(b"%PDF-")
-    assert calls[0][1]["headers"]["X-ELS-APIKey"] == "private-key"
-    assert calls[0][1]["allow_redirects"] is False
-    assert "private-key" not in result.text
-    monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: FakeResponse(403, b"forbidden"))
-    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"}).status_code == 403
-    monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: FakeResponse(200, b"not a pdf"))
-    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.1234/a"}).status_code == 502
-    assert client.get(url + "/sciencedirect.pdf", params={"doi": "10.9999/missing"}).status_code == 404
+    assert result.status_code == 410
+    assert calls == []
 
 
 def test_matrix_is_persisted_per_source_and_rejects_stale_updates(client, monkeypatch):
