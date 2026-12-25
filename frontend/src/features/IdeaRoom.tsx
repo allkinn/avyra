@@ -112,9 +112,9 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
           <small>Analisis memakai cuplikan abstrak. Periksa teks lengkap sebelum menyimpulkan kebaruan.</small>
         </>}
         <AIText text={t.reply}/>
-        {t.sources.length===3&&<button className="primary-button" disabled={!!pending} onClick={()=>void accept(i)}>
+        {t.sources.length===3&&<div className="idea-actions"><button className="primary-button" disabled={!!pending} onClick={()=>void accept(i)}>
           {room.accepted===i?"Lanjutkan Diskusi TA":"Pilih ide dan diskusikan"} <ArrowRight size={16}/>
-        </button>}
+        </button></div>}
       </article>)}
     </div>
     {pending&&<div role="status" className="idea-wait"><LoaderCircle size={16} className="spin"/>{pending}</div>}

@@ -18,3 +18,6 @@
 .idea-room form { display:flex; align-items:center; gap:10px; background:#0e1820; padding:10px; border:1px solid var(--line); border-radius:16px; }
 .idea-room form:focus-within { border-color:var(--teal); }
 .idea-room textarea { flex:1; min-width:0; resize:vertical; max-height:160px; border:0; background:transparent; color:var(--text); font:inherit; padding:6px; outline:none; }
+
+.idea-actions { display:flex; justify-content:flex-end; margin-top:16px; }
+.idea-actions button { max-width:100%; }
