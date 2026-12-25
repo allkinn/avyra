@@ -85,7 +85,7 @@ export function IdeaRoom({projectId, interest, onDiscuss}:{
         <div className="idea-symbol"><Lightbulb size={26}/></div>
         <h2>Masalah apa yang bisa lu pecahkan?</h2>
         <p>Mulai dari minat lu{interest&&<> di <strong>{interest.slice(0,140)}</strong></>} atau ceritakan ide sendiri.
-          AVYRA akan membandingkan solusi yang sudah ada dan mencari tiga artikel jurnal terbuka yang saling terkait.</p>
+          Avyra akan membandingkan solusi yang sudah ada dan mencari tiga artikel jurnal terbuka yang saling terkait.</p>
         <div className="idea-prompts">
           <button disabled={!!pending} onClick={()=>void send("Cari masalah nyata yang bisa gua teliti berdasarkan minat, bekal dan keterbatasan di Discovery.")}>Cari dari Discovery</button>
           <button disabled={!!pending} onClick={()=>input.current?.focus()}>Gua sudah punya ide</button>

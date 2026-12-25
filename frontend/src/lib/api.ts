@@ -20,11 +20,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new Error("Backend belum terhubung. Jalankan AVYRA melalui dev.sh atau dev.ps1.");
+    throw new Error("Backend belum terhubung. Jalankan Avyra melalui dev.sh atau dev.ps1.");
   }
   if (!response.ok) {
     if (response.status === 401 && import.meta.env.VITE_AVYRA_MULTIUSER === "true") window.dispatchEvent(new Event("avyra-session-expired"));
-    let message = "Permintaan ke AVYRA API gagal.";
+    let message = "Permintaan ke Avyra API gagal.";
     try {
       const data = await response.json();
       if (typeof data.detail === "string") message = data.detail;

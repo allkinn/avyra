@@ -1,12 +1,12 @@
-# AVYRA brand guidelines
+# Avyra brand guidelines
 
 ## Brand core
 
-**Name:** AVYRA  
+**Name:** Avyra  
 **Descriptor:** Autonomous Research Intelligence  
 **Tagline:** Discover deeply. Decide with evidence.
 
-AVYRA should feel like a focused research technology product: precise, calm, capable, and transparent. It should not look like a generic chatbot, gaming dashboard, or neon-heavy AI demo.
+Avyra should feel like a focused research technology product: precise, calm, capable, and transparent. It should not look like a generic chatbot, gaming dashboard, or neon-heavy AI demo.
 
 ## Logo direction
 

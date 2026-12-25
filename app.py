@@ -43,7 +43,7 @@ html, body, [class*="css"] { font-family: 'Inter', 'Segoe UI', sans-serif; }
 h1, h2, h3 { font-family: 'Space Grotesk', sans-serif !important; letter-spacing: -.035em; }
 .avyra-brand { display:flex; align-items:center; gap:14px; padding:18px 0 22px; border-bottom:1px solid var(--avyra-border); margin-bottom:24px; }
 .avyra-symbol { width:44px; height:44px; display:grid; place-items:center; border:1px solid rgba(98,230,208,.38); border-radius:13px; background:rgba(98,230,208,.08); color:var(--avyra-primary); font:700 25px 'Space Grotesk', 'Segoe UI', sans-serif; }
-.avyra-name { color:var(--avyra-text); font:700 25px 'Space Grotesk', 'Segoe UI', sans-serif; letter-spacing:.14em; line-height:1.1; }
+.avyra-name { color:var(--avyra-text); font:700 25px 'Space Grotesk', 'Segoe UI', sans-serif; letter-spacing:.025em; line-height:1.1; }
 .avyra-kicker { color:var(--avyra-muted); font:500 10px 'IBM Plex Mono', 'Consolas', monospace; letter-spacing:.16em; margin-top:5px; }
 .avyra-hero { padding:2px 0 20px; }
 .avyra-hero h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin:0; }
@@ -76,7 +76,7 @@ st.markdown("""
     </svg>
   </div>
   <div>
-    <div class="avyra-name">AVYRA</div>
+    <div class="avyra-name">Avyra</div>
     <div class="avyra-kicker">AUTONOMOUS RESEARCH INTELLIGENCE</div>
   </div>
 </div>
@@ -385,4 +385,4 @@ with tab_history:
                 st.code(selected_run["error_log"])
 
 st.divider()
-st.caption("AVYRA MVP · Data disimpan lokal di folder data/. Verifikasi manual tetap diperlukan sebelum paper dikutip sebagai dasar klaim ilmiah.")
+st.caption("Avyra MVP · Data disimpan lokal di folder data/. Verifikasi manual tetap diperlukan sebelum paper dikutip sebagai dasar klaim ilmiah.")

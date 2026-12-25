@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="assets/avyra-wordmark.svg" alt="AVYRA — Autonomous Research Intelligence" width="520" />
+  <img src="assets/avyra-wordmark.svg" alt="Avyra — Autonomous Research Intelligence" width="520" />
   <h3>From confusion to a defensible research proposal.</h3>
   <p>Your AI Research Supervisor — a guided research journey for university students.</p>
 </div>
 
-> AVYRA starts with a conversation, not a document upload. Students can arrive without a research idea, title, or proposal.
+> Avyra starts with a conversation, not a document upload. Students can arrive without a research idea, title, or proposal.
 
 ## Student journey
 1. **Discovery chat:** learn interests, skills, experience, method preferences, lab/equipment access, budget, timeline, and constraints.
@@ -13,7 +13,7 @@
 4. **Proposal generation:** prepare Bab I–III for consultation as soon as Discovery is complete.
 5. **Proposal review:** check academic consistency, methods, ethics/safety, and citations; continue revisions with supervisor feedback.
 
-The current approved Sarjana Fisika proposal template and proposal-stage rubric are still unverified. AVYRA must not claim a generic structure is official Unhas format.
+The current approved Sarjana Fisika proposal template and proposal-stage rubric are still unverified. Avyra must not claim a generic structure is official Unhas format.
 
 ## Local stack
 | Component | Technology | URL |
@@ -57,10 +57,10 @@ Open http://127.0.0.1:5173. API docs: http://127.0.0.1:8000/docs.
 
 ## AI Gateway
 
-AVYRA includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropic Claude, Google Gemini, DeepSeek, and Ollama.
+Avyra includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropic Claude, Google Gemini, DeepSeek, and Ollama.
 
 - **ChatGPT plan:** local installations can authorize an eligible ChatGPT account through the official Sign in with ChatGPT flow.
-- **Claude, Gemini, and DeepSeek:** use the provider API key (API billing or quota applies). Consumer chat subscriptions do not automatically include API access. AVYRA does not sign in to these consumer accounts.
+- **Claude, Gemini, and DeepSeek:** use the provider API key (API billing or quota applies). Consumer chat subscriptions do not automatically include API access. Avyra does not sign in to these consumer accounts.
 - **Managed keys:** operator configures provider keys in the backend root `.env`.
 - **BYOK:** add a personal provider key in **AI Settings**. The backend encrypts it with AES-256-GCM.
 - **Ollama:** connect a model served at a loopback URL such as `http://127.0.0.1:11434`.
@@ -70,11 +70,11 @@ AVYRA includes a local AI Gateway for ChatGPT plan connections, OpenAI, Anthropi
 
 ### Use a ChatGPT plan in the local app
 
-Open **AI Settings**, choose **Continue with ChatGPT**, and complete sign-in and plan-usage permission in the browser. AVYRA tests the connection and loads the account’s available models. Choose the ChatGPT connection and model under **Default connection** and **Default model**, save them, and enable cloud processing. Individual cloud requests still require confirmation when that setting is enabled. The ChatGPT plan has its own account eligibility and usage limits. A successful sign-in does not guarantee access to any particular model. Manage usage in ChatGPT settings.
+Open **AI Settings**, choose **Continue with ChatGPT**, and complete sign-in and plan-usage permission in the browser. Avyra tests the connection and loads the account’s available models. Choose the ChatGPT connection and model under **Default connection** and **Default model**, save them, and enable cloud processing. Individual cloud requests still require confirmation when that setting is enabled. The ChatGPT plan has its own account eligibility and usage limits. A successful sign-in does not guarantee access to any particular model. Manage usage in ChatGPT settings.
 
-The ChatGPT flow is limited to the local single-user runtime and does not require an API key or `AVYRA_CREDENTIALS_MASTER_KEY`. It stores OAuth tokens in `data/chatgpt-credentials/` (or the configured `AVYRA_DATA_DIR`), with owner-only directory and file permissions on Unix. These files contain sensitive credentials and are not encrypted by the BYOK master key. Do not share or commit them. Signing out attempts to revoke the refresh token, clears the local tokens, and removes this connection from default and pinned model selections. AVYRA reports if remote revocation cannot be confirmed. Reconnecting a saved account retains its registration and verifies that the identity matches.
+The ChatGPT flow is limited to the local single-user runtime and does not require an API key or `AVYRA_CREDENTIALS_MASTER_KEY`. It stores OAuth tokens in `data/chatgpt-credentials/` (or the configured `AVYRA_DATA_DIR`), with owner-only directory and file permissions on Unix. These files contain sensitive credentials and are not encrypted by the BYOK master key. Do not share or commit them. Signing out attempts to revoke the refresh token, clears the local tokens, and removes this connection from default and pinned model selections. Avyra reports if remote revocation cannot be confirmed. Reconnecting a saved account retains its registration and verifies that the identity matches.
 
-ChatGPT plan requests use the official Responses API streaming contract with `store=false`. The plan preview does not support `max_output_tokens` or temperature, so those per-request settings are not applied to ChatGPT plan connections. AVYRA collects the stream before returning a response to its UI. The separate OpenAI API-key connection continues to use API billing. Commercial or remotely hosted versions require separate eligibility and security review.
+ChatGPT plan requests use the official Responses API streaming contract with `store=false`. The plan preview does not support `max_output_tokens` or temperature, so those per-request settings are not applied to ChatGPT plan connections. Avyra collects the stream before returning a response to its UI. The separate OpenAI API-key connection continues to use API billing. Commercial or remotely hosted versions require separate eligibility and security review.
 
 ### First-time API-key setup
 
@@ -83,9 +83,9 @@ cp .env.example .env
 python -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ~~~
 
-Keep personal configuration and keys in the root `.env`, not the tracked `.env.example`. The example is a template that may change when AVYRA is updated. If `.env` already exists, edit it directly instead of copying over it.
+Keep personal configuration and keys in the root `.env`, not the tracked `.env.example`. The example is a template that may change when Avyra is updated. If `.env` already exists, edit it directly instead of copying over it.
 
-Copy the printed value into `AVYRA_CREDENTIALS_MASTER_KEY` in the root `.env`. Keep the value backed up securely; saved BYOK keys cannot be decrypted if the master key is lost. Add optional operator-managed provider keys to the same file. Restart AVYRA after changing backend environment variables.
+Copy the printed value into `AVYRA_CREDENTIALS_MASTER_KEY` in the root `.env`. Keep the value backed up securely; saved BYOK keys cannot be decrypted if the master key is lost. Add optional operator-managed provider keys to the same file. Restart Avyra after changing backend environment variables.
 
 Open **AI Settings** from the left sidebar to add a BYOK or managed connection, connect Ollama, test the connection, and discover available models.
 
@@ -95,7 +95,7 @@ Open **AI Settings** from the left sidebar to add a BYOK or managed connection, 
 
 ### Literature research before supervision
 
-**Diskusi TA** uses the Topic Research Agent from AI Settings. Start from scratch or bring an idea. Preview editable text from a PDF with selectable text, DOCX or TXT (5 MB per file). Sending a message saves the submitted text with the conversation in the project database. The selected model receives the Discovery profile, rolling notes and recent exchanges including document text. For long attachments and supervisor feedback, AVYRA fits selected excerpts into the 40,000-character JSON input budget. It ranks passages locally using the current question or revision terms and retains the full submitted text in project history. Follow-up questions can retrieve different passages from the latest attachment. The extraction safety limit is 8,388,608 characters. Cloud permissions follow AI Settings. The student must explicitly approve the proposed direction. Continuing the conversation deactivates the previous direction while preserving its history. Run the existing startup script or apply Alembic migration 0005 before use.
+**Diskusi TA** uses the Topic Research Agent from AI Settings. Start from scratch or bring an idea. Preview editable text from a PDF with selectable text, DOCX or TXT (5 MB per file). Sending a message saves the submitted text with the conversation in the project database. The selected model receives the Discovery profile, rolling notes and recent exchanges including document text. For long attachments and supervisor feedback, Avyra fits selected excerpts into the 40,000-character JSON input budget. It ranks passages locally using the current question or revision terms and retains the full submitted text in project history. Follow-up questions can retrieve different passages from the latest attachment. The extraction safety limit is 8,388,608 characters. Cloud permissions follow AI Settings. The student must explicitly approve the proposed direction. Continuing the conversation deactivates the previous direction while preserving its history. Run the existing startup script or apply Alembic migration 0005 before use.
 
 An approved summary supplies editable search terms. Searching with automatic selection enabled picks up to ten matching results using year, open access and publisher filters. Explicit selections and exclusions survive searches. Check extra articles manually up to the 100-record workspace capacity. The first draft action uses the approved direction and selected sources, with abstracts shortened to fit model input. It never replaces an existing saved draft.
 

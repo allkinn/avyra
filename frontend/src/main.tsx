@@ -17,7 +17,7 @@ function DevelopmentConnectionNotice() {
       import.meta.hot?.off("vite:ws:connect", connectedHandler);
     };
   }, []);
-  return disconnected ? <div className="dev-connection-notice" role="status">Koneksi ke server frontend terputus. Periksa terminal AVYRA dan jalankan kembali ./dev.sh jika server berhenti.</div> : null;
+  return disconnected ? <div className="dev-connection-notice" role="status">Koneksi ke server frontend terputus. Periksa terminal Avyra dan jalankan kembali ./dev.sh jika server berhenti.</div> : null;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

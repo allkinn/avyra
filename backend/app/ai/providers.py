@@ -274,7 +274,7 @@ def get_adapter(provider: str) -> ProviderAdapter:
     try:
         return ADAPTERS[provider]
     except KeyError as exc:
-        raise ProviderError("Provider belum didukung AVYRA.") from exc
+        raise ProviderError("Provider belum didukung Avyra.") from exc
 
 def managed_key_configured(provider: str) -> bool:
     names = {"openai": "AVYRA_OPENAI_API_KEY", "anthropic": "AVYRA_ANTHROPIC_API_KEY", "gemini": "AVYRA_GEMINI_API_KEY", "deepseek": "AVYRA_DEEPSEEK_API_KEY"}

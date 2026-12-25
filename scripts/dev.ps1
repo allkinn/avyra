@@ -26,7 +26,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", 
 Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $FrontendCommand
 
 Write-Host ""
-Write-Host "AVYRA local workspace started in two PowerShell windows:"
+Write-Host "Avyra local workspace started in two PowerShell windows:"
 Write-Host "  Frontend: http://127.0.0.1:5173"
 Write-Host "  API:      http://127.0.0.1:8000"
 Write-Host "  API docs: http://127.0.0.1:8000/docs"

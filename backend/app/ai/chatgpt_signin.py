@@ -52,7 +52,7 @@ def require_local(request) -> None:
                 raise ValueError("invalid origin")
     except ValueError as exc:
         raise ProviderError(
-            "Login ChatGPT hanya tersedia melalui AVYRA di perangkat lokal."
+            "Login ChatGPT hanya tersedia melalui Avyra di perangkat lokal."
         ) from exc
 
 
@@ -256,7 +256,7 @@ def start(existing_id: str | None = None) -> dict:
             self.end_headers()
             try:
                 self.wfile.write(
-                    b"<html><body><h2>Kembali ke AVYRA</h2><p>Hasil login akan muncul di AI Settings. Tab ini boleh ditutup.</p></body></html>"
+                    b"<html><body><h2>Kembali ke Avyra</h2><p>Hasil login akan muncul di AI Settings. Tab ini boleh ditutup.</p></body></html>"
                 )
             except (BrokenPipeError, ConnectionResetError):
                 pass
@@ -379,7 +379,7 @@ def start(existing_id: str | None = None) -> dict:
         "code_challenge": challenge,
     }
     if not previous:
-        params["agent_name_hint"] = "AVYRA"
+        params["agent_name_hint"] = "Avyra"
     if previous and previous.get("email"):
         params["login_hint"] = previous["email"]
 

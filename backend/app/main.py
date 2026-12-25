@@ -11,7 +11,7 @@ from backend.app.core.config import API_TITLE, API_V1_PREFIX, API_VERSION, CORS_
 app = FastAPI(
     title=API_TITLE,
     version=API_VERSION,
-    description="Local-first research workspace and AI Gateway API for AVYRA.",
+    description="Local-first research workspace and AI Gateway API for Avyra.",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -24,7 +24,7 @@ app.include_router(api_router, prefix=API_V1_PREFIX)
 @app.get("/", tags=["system"])
 def root() -> dict[str, str]:
     return {
-        "name": "AVYRA",
+        "name": "Avyra",
         "service": "api",
         "docs": "/docs",
         "health": f"{API_V1_PREFIX}/health",

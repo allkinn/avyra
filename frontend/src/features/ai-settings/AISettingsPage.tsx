@@ -123,7 +123,7 @@ export function AISettingsPage({ onClose }: Props) {
     try{
       const result=await aiSettingsApi.signOutChatGPT(connection.id);
       await load();
-      if(result.revoked)setNotice("Akun ChatGPT keluar dari AVYRA.");
+      if(result.revoked)setNotice("Akun ChatGPT keluar dari Avyra.");
       else setError("Akun sudah keluar dari perangkat ini, tetapi pencabutan akses di OpenAI belum terkonfirmasi. Periksa Login connections di ChatGPT Settings.");
     }catch(err){setError(err instanceof Error?err.message:"Akun ChatGPT belum bisa dikeluarkan.");}
     finally{setSaving(false);setChatGPTProgress("");}
@@ -275,7 +275,7 @@ export function AISettingsPage({ onClose }: Props) {
           <div className="ai-settings-brand">
             <div className="ai-settings-mark"><Cpu size={19} /></div>
             <div>
-              <div className="ai-settings-eyebrow">AVYRA CONFIGURATION</div>
+              <div className="ai-settings-eyebrow">Avyra CONFIGURATION</div>
               <h1>AI Settings</h1>
               <p>Atur provider, model, dan kebijakan pemrosesan AI.</p>
             </div>
@@ -296,7 +296,7 @@ export function AISettingsPage({ onClose }: Props) {
               </div>
             </div>
             <ChatGPTLogin disabled={saving||loading} onComplete={id=>void completeChatGPT(id)} onError={setError} onCancel={()=>setNotice("Login ChatGPT dibatalkan.")}/>
-            {!loading && providers.length > 0 && !providers.some(item => item.provider === "deepseek") && <div className="ai-version-warning" role="status"><AlertCircle size={16}/><span>DeepSeek belum tersedia di backend yang sedang terhubung. Pastikan AVYRA sudah diperbarui, lalu hentikan dan jalankan ulang backend dan frontend.</span></div>}
+            {!loading && providers.length > 0 && !providers.some(item => item.provider === "deepseek") && <div className="ai-version-warning" role="status"><AlertCircle size={16}/><span>DeepSeek belum tersedia di backend yang sedang terhubung. Pastikan Avyra sudah diperbarui, lalu hentikan dan jalankan ulang backend dan frontend.</span></div>}
             <div className="ai-provider-grid">
               {providers.map((item) => {
                 const Icon = PROVIDER_ICON[item.provider];
@@ -316,7 +316,7 @@ export function AISettingsPage({ onClose }: Props) {
               <div className="ai-form-grid">
                 <label>Sumber credential
                   <select value={source} onChange={(event) => setSource(event.target.value as "managed" | "byok" | "local")}>
-                    {provider !== "ollama" && selectedProvider?.managed_available ? <option value="managed">AVYRA managed key</option> : null}
+                    {provider !== "ollama" && selectedProvider?.managed_available ? <option value="managed">Avyra managed key</option> : null}
                     {provider !== "ollama" ? <option value="byok">API key sendiri (BYOK)</option> : null}
                     {provider === "ollama" ? <option value="local">Ollama lokal</option> : null}
                   </select>
@@ -339,7 +339,7 @@ export function AISettingsPage({ onClose }: Props) {
                 <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="http://127.0.0.1:11434" required />
                 <small>MVP lokal hanya mengizinkan localhost atau loopback.</small>
               </label> : null}
-              {source === "managed" ? <div className="ai-managed-note"><LockKeyhole size={16} /><span>AVYRA mengambil key dari environment backend. Key tidak disimpan dalam database aplikasi.</span></div> : null}
+              {source === "managed" ? <div className="ai-managed-note"><LockKeyhole size={16} /><span>Avyra mengambil key dari environment backend. Key tidak disimpan dalam database aplikasi.</span></div> : null}
               <button className="ai-primary-button" type="submit" disabled={saving || (source === "byok" && apiKey.trim().length < 8)}>
                 {saving ? <LoaderCircle size={16} className="spin" /> : <Plus size={16} />}Simpan & tes koneksi
               </button>
@@ -459,7 +459,7 @@ export function AISettingsPage({ onClose }: Props) {
           </section>
 
           <footer className="ai-settings-footer">
-            <span>AVYRA AI GATEWAY · LOCAL DEVELOPMENT</span>
+            <span>Avyra AI GATEWAY · LOCAL DEVELOPMENT</span>
             <button className="ai-secondary-button" type="button" onClick={() => void load()} disabled={loading}>
               <RefreshCw size={14} /> Refresh status
             </button>

@@ -18,7 +18,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DEFAULT_DATABASE_PATH = DATA_DIR / "avyra.db"
 DEFAULT_DATABASE_URL = f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
 DATABASE_URL = resolve_database_url(os.getenv("AVYRA_DATABASE_URL"), DEFAULT_DATABASE_URL)
-API_TITLE = "AVYRA API"
+API_TITLE = "Avyra API"
 API_VERSION = "0.3.0"
 API_V1_PREFIX = "/api/v1"
 _default_origins = "http://127.0.0.1:5173,http://localhost:5173"

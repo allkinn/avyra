@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-APP_NAME = "AVYRA"
+APP_NAME = "Avyra"
 DB_PATH = "data/litreview.db"
 PDF_DIR = "data/pdfs"
 

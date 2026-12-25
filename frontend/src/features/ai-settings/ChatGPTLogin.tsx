@@ -82,7 +82,7 @@ export function ChatGPTLogin({connectionId, disabled, onComplete, onError, onCan
     }catch(err){errorRef.current(err instanceof Error?err.message:"Login belum bisa dibatalkan.");}
   }
   return <div className="chatgpt-login">
-    {!connectionId&&<><strong>Gunakan paket ChatGPT</strong><p>Masuk lewat OpenAI dan izinkan penggunaan paket pada AVYRA. Ketersediaan mengikuti akun dan batas paket. Token disimpan di perangkat ini.</p></>}
+    {!connectionId&&<><strong>Gunakan paket ChatGPT</strong><p>Masuk lewat OpenAI dan izinkan penggunaan paket pada Avyra. Ketersediaan mengikuti akun dan batas paket. Token disimpan di perangkat ini.</p></>}
     {!attempt?<button type="button" className="ai-secondary-button" disabled={disabled||starting} onClick={()=>void start()}>
       {starting?<LoaderCircle size={15} className="spin"/>:<ExternalLink size={15}/>} {connectionId?"Hubungkan kembali":"Continue with ChatGPT"}
     </button>:<div className="chatgpt-pending" role="status"><LoaderCircle size={16} className="spin"/><span>Menunggu izin di browser...</span><button type="button" onClick={()=>void cancel()}>Batalkan</button></div>}

@@ -1,1 +1,1 @@
-"""Provider-neutral AI gateway for AVYRA."""
+"""Provider-neutral AI gateway for Avyra."""

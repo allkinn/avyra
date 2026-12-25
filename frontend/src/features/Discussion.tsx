@@ -69,7 +69,7 @@ export function Discussion({projectId, interest, onLiterature}:Props) {
     if(!approve&&state.version===state.approvals[state.approvals.length-1]?.version&&!state.profile_changed&&
        !window.confirm("Buka kembali diskusi? Kesepakatan lama tetap ada di riwayat. Sepakati ulang sebelum memakai arah baru di literatur dan proposal."))return;
     setCanReload(false);
-    setPending(approve?"Menyimpan kesepakatan…":"AVYRA sedang menelaah ide dan profil lu…");setError("");
+    setPending(approve?"Menyimpan kesepakatan…":"Avyra sedang menelaah ide dan profil lu…");setError("");
     const send=(confirmed=false)=>request<State>(path+(approve?"/approve":"/messages"),{
       method:"POST",body:JSON.stringify(approve?{version:state.version}:{
         version:state.version,text:message.trim(),document:documentText.trim(),confirm_cloud_data_transfer:confirmed
@@ -118,7 +118,7 @@ export function Discussion({projectId, interest, onLiterature}:Props) {
             {turn.document&&<details><summary>Lihat teks dokumen</summary><div className="idea-excerpt">{turn.document}</div></details>}
           </div></div>
           <div className="idea-reply">
-            <div className="idea-author"><Sparkles size={16}/> AVYRA</div><AIText text={turn.reply}/>
+            <div className="idea-author"><Sparkles size={16}/> Avyra</div><AIText text={turn.reply}/>
           </div>
         </div>)}
         {busy&&<div role="status" className="idea-wait"><LoaderCircle size={16} className="spin"/>{pending}</div>}

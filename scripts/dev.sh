@@ -33,7 +33,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo ""
-echo "AVYRA local workspace is starting:"
+echo "Avyra local workspace is starting:"
 echo "  Frontend: http://127.0.0.1:5173"
 echo "  API:      http://127.0.0.1:8000"
 echo "  API docs: http://127.0.0.1:8000/docs"
@@ -51,8 +51,8 @@ wait -n "$BACKEND_PID" "$FRONTEND_PID"
 SERVER_EXIT=$?
 set -e
 if (( SERVER_EXIT != 0 )); then
-  echo "AVYRA stopped because a server exited (status $SERVER_EXIT). Check its log above, then restart ./dev.sh." >&2
+  echo "Avyra stopped because a server exited (status $SERVER_EXIT). Check its log above, then restart ./dev.sh." >&2
 else
-  echo "An AVYRA server stopped. Restart ./dev.sh to reconnect." >&2
+  echo "An Avyra server stopped. Restart ./dev.sh to reconnect." >&2
 fi
 exit "$SERVER_EXIT"

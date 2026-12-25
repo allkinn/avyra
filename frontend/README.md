@@ -1,4 +1,4 @@
-# AVYRA Frontend
+# Avyra Frontend
 
 React + TypeScript + Vite local workspace.
 
