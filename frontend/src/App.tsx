@@ -214,7 +214,7 @@ export default function App() {
       <button type="button" className="rail-profile" aria-label="Buka menu profil" title="Buka menu profil" onClick={()=>{setSidebarCollapsed(false);setProfileMenu(true);localStorage.setItem("avyra.sidebar.collapsed","false");}}><span className="profile-avatar">{(account?.name||profileName)?.charAt(0).toLocaleUpperCase("id-ID")||<UserRound size={17}/>}</span></button>
     </div>
     <aside id="research-sidebar" className={"sidebar"+(projectsOpen?" open":"")}>
-      <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><img src="/favicon.svg" alt="" /></span><span><strong>AVYRA</strong><small>Dari ide sampai proposal</small></span></a>
+      <a className="brand" href="/" aria-label="AVYRA home"><span className="brand-mark"><img src="/favicon.svg" alt="" /></span><span><strong>AVYRA</strong></span></a>
       <button className="drawer-close icon-button" aria-label="Tutup menu" onClick={()=>setProjectsOpen(false)}><X size={18}/></button>
       <button type="button" className="sidebar-collapse icon-button" aria-label="Perkecil sidebar" title="Perkecil sidebar" aria-controls="research-sidebar" aria-expanded={!sidebarCollapsed} onClick={()=>{setProfileMenu(false);setSidebarCollapsed(true);localStorage.setItem("avyra.sidebar.collapsed","true");}}><PanelLeftClose size={19}/></button>
       <div className="workspace-label">Riset saya</div>
