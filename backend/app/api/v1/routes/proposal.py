@@ -22,7 +22,7 @@ from backend.app.models.project import ResearchProject
 from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 from litreview.sources import search_crossref
-from backend.app.services.text_upload import read_text_upload
+from backend.app.services.text_upload import MAX_TEXT, MODEL_INPUT, document_context, read_text_upload
 from backend.app.services.proposal_docx import build_proposal_docx, normalize_placeholders
 
 router = APIRouter(prefix="/projects/{project_id}/proposal", tags=["proposal studio"])
@@ -52,7 +52,7 @@ class SaveRequest(BaseModel):
 
 class RevisionRequest(BaseModel):
     version: int = Field(ge=0)
-    feedback: str = Field(min_length=3, max_length=8000)
+    feedback: str = Field(min_length=3, max_length=MAX_TEXT)
     confirm_cloud_data_transfer: bool = False
 
 
@@ -179,7 +179,17 @@ def ask_model(db, project, row, payload, agent, instructions, input_data):
     compact = [{"marker": r["marker"], "year": r.get("year"),
                 "title": str(r.get("title") or "")[:title_limit]} for r in refs]
     input_data["sumber_metadata_dan_abstrak"] = compact
-    remaining = 40000 - len(json.dumps(input_data, ensure_ascii=False))
+    if "masukan" in input_data:
+        feedback = input_data.pop("masukan")
+        input_data["masukan"] = ""
+        budget = MODEL_INPUT - len(json.dumps(input_data, ensure_ascii=False))
+        excerpt = document_context(feedback, "revisi perbaiki tambahkan ubah jelaskan perjelas uji validasi", budget)
+        if not excerpt:
+            raise HTTPException(422, "Draf dan metadata memenuhi konteks AI. Persingkat draf atau kurangi sumber.")
+        if excerpt != feedback:
+            instructions += " Masukan hanya berupa cuplikan. Jelaskan batas cakupan analisis dan jangan mengklaim semua masukan telah diterapkan."
+        input_data["masukan"] = excerpt
+    remaining = MODEL_INPUT - len(json.dumps(input_data, ensure_ascii=False))
     for index, (ref, item) in enumerate(zip(refs, compact)):
         abstract = str(ref.get("abstract") or "")
         budget = remaining // (len(refs) - index) - 20
@@ -190,7 +200,7 @@ def ask_model(db, project, row, payload, agent, instructions, input_data):
             item["abstract"] = snippet
             remaining -= len(json.dumps(snippet, ensure_ascii=False)) + 14
     content = json.dumps(input_data, ensure_ascii=False)
-    if len(content) > 40000:
+    if len(content) > MODEL_INPUT:
         raise HTTPException(status_code=422, detail="Materi terlalu panjang untuk satu permintaan AI. Ringkas draf atau profil lalu coba lagi.")
     result = generate_text(GenerateRequest(project_id=project.id, agent_key=agent, system_instruction=instructions,
         messages=[GenerateMessage(role="user", content=content)], max_output_tokens=6000,

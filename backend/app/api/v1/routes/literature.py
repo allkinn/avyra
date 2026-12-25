@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import io
 import os
 import re
-import zipfile
 from collections import Counter
 from datetime import date
 from urllib.parse import quote, urlparse
 
-import fitz
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
@@ -22,11 +19,10 @@ from backend.app.api.v1.routes.supervisor import require_project
 from backend.app.core.database import get_db
 from backend.app.models.project import utc_now
 from backend.app.models.proposal import ProposalWorkspace
-from litreview.document import extract_document_text
+from backend.app.services.text_upload import read_text_upload
 from litreview.sources import deduplicate_papers, normalize_doi, search_all
 
 router = APIRouter(prefix="/projects/{project_id}/literature", tags=["literature research"])
-MAX_UPLOAD = 5 * 1024 * 1024
 MAX_ARTICLE_PDF = 20 * 1024 * 1024
 STOPWORDS = set("the and for with from that this study research using based system systems using analysis results data a an of in on to is are was as by or we its their paper article method metode penelitian untuk yang dengan dan dari pada adalah suatu serta terhadap dalam secara ini itu telah dapat dilakukan oleh berdasarkan jurnal hasil sebagai pengaruh menggunakan terhadap sistem perancangan pengembangan".split())
 DOI = re.compile(r"10\.\d{4,9}/[^\s<>\"']+")
@@ -380,44 +376,11 @@ def download_sciencedirect_pdf(project_id: str, doi: str, db: Session = Depends(
 @router.post("/document")
 async def document(project_id: str, request: Request, filename: str = "", db: Session = Depends(get_db)) -> dict:
     workspace(db, project_id)
-    name = filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:180]
-    if not name.lower().endswith((".pdf", ".docx", ".txt")):
-        raise HTTPException(status_code=422, detail="Gunakan dokumen PDF, DOCX, atau TXT.")
-    chunks = []
-    size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > MAX_UPLOAD:
-            raise HTTPException(status_code=413, detail="Dokumen terlalu besar. Maksimal 5 MB.")
-        chunks.append(chunk)
-    data = b"".join(chunks)
-    if not data:
-        raise HTTPException(status_code=422, detail="Dokumen kosong.")
-    try:
-        if name.lower().endswith(".docx"):
-            with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                if sum(item.file_size for item in archive.infolist()) > 30 * 1024 * 1024:
-                    raise ValueError("Isi DOCX terlalu besar untuk diproses.")
-        if name.lower().endswith(".pdf"):
-            parts = []
-            used = 0
-            with fitz.open(stream=data, filetype="pdf") as pdf:
-                for page in pdf:
-                    part = page.get_text("text")[:150000 - used]
-                    parts.append(part)
-                    used += len(part)
-                    if used >= 150000 or len(parts) >= 100:
-                        break
-            text = "\n".join(parts)
-            if len(text.strip()) < 100:
-                raise ValueError("PDF tidak memiliki cukup teks yang dapat dibaca.")
-        else:
-            text = extract_document_text(name, data)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail="Dokumen tidak dapat dibaca. Pastikan file valid dan PDF memiliki teks yang bisa disalin.") from exc
-    found = Counter(terms(text[:150000]))
+    upload = await read_text_upload(request, filename)
+    text = upload["text"]
+    found = Counter(terms(text))
     suggested = [word for word, _ in found.most_common(12)]
     if not suggested:
         raise HTTPException(status_code=422, detail="Tidak ada teks yang bisa digunakan sebagai kata kunci.")
-    return {"filename": name, "suggested_terms": suggested, "characters_used": min(len(text), 150000),
+    return {"filename": upload["filename"], "suggested_terms": suggested, "characters_used": len(text),
             "message": "Tinjau dan ubah kata kunci sebelum mencari. Dokumen diproses lokal dan tidak disimpan."}

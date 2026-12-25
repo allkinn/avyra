@@ -122,3 +122,54 @@ def test_manual_selection_can_expand_beyond_initial_ten(client, monkeypatch):
 
     monkeypatch.setattr(proposal, "generate_text", generate)
     client.post(root + "/proposal/generate", json={"version": 2, "first_only": True}).raise_for_status()
+
+
+def test_long_document_retrieved_again_without_changing_saved_turn(client, monkeypatch):
+    chat = start(client) + "/discussion"
+    filler = 'Data "pengamatan" \n' * 3200
+    text = filler + "Kalibrasi termokopel memakai acuan Z19. " + filler + "Akhir."
+    response = client.post(chat + "/document?filename=catatan.txt", content=text.encode())
+    assert response.json()["text"] == text
+    prompts = []
+
+    def mentor(req, db):
+        content = req.messages[0].content
+        assert len(content) <= 40000
+        prompts.append(json.loads(content))
+        return {"content": json.dumps(PLAN)}
+
+    monkeypatch.setattr(discussion, "generate_text", mentor)
+    client.post(chat + "/messages", json={"version": 0, "document": text}).raise_for_status()
+    assert "[Cuplikan" in prompts[0]["pesan"]["document"]
+    assert "Akhir." in prompts[0]["pesan"]["document"]
+    client.post(chat + "/messages", json={"version": 1, "text": "Bagaimana kalibrasi termokopel?"}).raise_for_status()
+    assert "acuan Z19" in prompts[-1]["riwayat"][0]["document"]
+    assert client.get(chat).json()["turns"][0]["document"] == text
+
+
+def test_attachment_remains_searchable_after_history_rolls_over():
+    old = {"text": "Ide", "document": "Baterai LFP", "reply": "Lanjut"}
+    turns = [old] + [{"text": "x" * 3000, "document": "", "reply": "y" * 2500}] * 10
+    state = {"turns": turns, "plan": {}, "profile_changed": False}
+    prompt = json.loads(discussion.discussion_prompt({}, state, {"text": "Baterai?", "document": ""}))
+    assert prompt["lampiran_terakhir"]["document"] == "Baterai LFP"
+    assert 0 < len(prompt["riwayat"]) < len(turns)
+
+
+def test_complete_pdf_after_page_100(client):
+    import fitz
+    chat = start(client) + "/discussion"
+    with fitz.open() as doc:
+        for i in range(101):
+            doc.new_page().insert_text((30, 60), f"Halaman {i+1} " + "teks " * 16)
+        response = client.post(chat + "/document?filename=ta.pdf", content=doc.tobytes())
+    assert "Halaman 101" in response.json()["text"]
+
+
+def test_literature_keywords_include_end_of_long_document(client):
+    root = start(client)
+    text = "pengujian " * 16000 + "fotovoltaik"
+    response = client.post(root + "/literature/document?filename=ta.txt", content=text.encode())
+    assert response.json()["characters_used"] == len(text)
+    assert "fotovoltaik" in response.json()["suggested_terms"]
+    assert "text" not in response.json()

@@ -155,6 +155,28 @@ def test_feedback_document_extraction_and_limits(client):
     data = io.BytesIO()
     doc.save(data)
     assert client.post(url + 'catatan.docx', content=data.getvalue()).json()['text'] == 'Tambahkan validasi sensor.'
-    assert client.post(url + 'catatan.txt', content=b'x' * 8001).status_code == 422
+    assert client.post(url + 'catatan.txt', content=b'x' * 8001).json()['text'] == 'x' * 8001
+    assert client.post(url + 'catatan.txt', content=b'x' * (5 * 1024 * 1024 + 1)).status_code == 413
     assert client.post(url + 'catatan.pdf', content=b'bad').status_code == 422
     assert client.post(url + 'catatan.exe', content=b'text').status_code == 422
+
+
+def test_long_feedback_keeps_original_while_bounding_model_context(client, monkeypatch):
+    import json
+    from backend.app.api.v1.routes import proposal
+    url = ready(client) + "/proposal"
+    draft = {"bab1": "Pendahuluan", "bab2": "Teori", "bab3": "Metode"}
+    client.put(url, json={"version": 0, "sections": draft}).raise_for_status()
+    body = "Uraian rinci. " * 3300
+    feedback = body + " Perjelas validasi sensor terhadap alat acuan. " + body.rstrip()
+
+    def reviewer(req, db):
+        prompt = req.messages[0].content
+        assert len(prompt) <= 40000
+        assert "validasi sensor" in json.loads(prompt)["masukan"]
+        assert "Cuplikan" in prompt
+        return {"content": json.dumps({"analysis": "Usulan perubahan", "sections": draft})}
+
+    monkeypatch.setattr(proposal, "generate_text", reviewer)
+    result = client.post(url + "/revision", json={"version": 1, "feedback": feedback})
+    assert result.json()["revision_preview"]["feedback"] == feedback
