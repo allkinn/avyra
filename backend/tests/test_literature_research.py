@@ -256,3 +256,23 @@ def test_openalex_rate_limit_reports_actionable_message(monkeypatch):
     monkeypatch.setenv("OPENALEX_API_KEY", "secret")
     _, warnings = sources.search_all("solar", date(2020,1,1), date(2024,1,1), 10, ["OpenAlex"])
     assert "kuota" in warnings[0] and "secret" not in warnings[0]
+
+
+def test_import_reference_with_text_and_duplicate_doi(client):
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    payload = {"version": 0, "doi": "https://doi.org/10.1234/manual", "title": "Solar microgrid research",
+               "authors": "Researcher", "text": "Test article content with technical details."}
+    result = client.post(url + "/import", json=payload)
+    result.raise_for_status()
+    source = result.json()["sources"][0]
+    assert source["doi"] == "10.1234/manual" and source["user_provided"]
+    assert source["uploaded_text"] == payload["text"]
+    assert client.post(url + "/import", json=payload).status_code == 409
+    updated = client.post(url + "/import", json={**payload, "version": 1, "title": "Updated title"})
+    updated.raise_for_status()
+    assert len(updated.json()["sources"]) == 1
+    assert updated.json()["sources"][0]["number"] == source["number"]
+    assert client.post(url + "/import", json={**payload, "version": 2, "doi": "javascript:foo"}).status_code == 422
+    assert client.post(url + "/import/extract?filename=doc.txt", content=b"some text").status_code == 422

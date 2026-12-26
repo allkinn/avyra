@@ -8,7 +8,7 @@ import { recordCitation } from "../profile/CitationHistory";
 type Matrix = {problem:string; method:string; data:string; findings:string; limitations:string; gap:string; evidence:string};
 const matrixFields: [keyof Matrix, string][] = [["problem", "Masalah / tujuan"], ["method", "Metode"], ["data", "Objek / data"], ["findings", "Hasil"], ["limitations", "Keterbatasan"], ["gap", "Dugaan celah penelitian"], ["evidence", "Bukti: halaman atau bagian artikel"]];
 
-type Source = { journal_eligible:boolean; doi: string; number: number; title: string; authors: string; year: number | null; venue: string; publisher?: string; matrix?: Matrix; abstract: string; source?: string; sources?: string[]; is_open_access?: boolean | null; oa_status?: string; open_access_pdf?: string; relevance_score?: number; matched_terms?: string[] };
+type Source = { user_provided?:boolean; journal_eligible:boolean; doi: string; number: number; title: string; authors: string; year: number | null; venue: string; publisher?: string; matrix?: Matrix; abstract: string; source?: string; sources?: string[]; is_open_access?: boolean | null; oa_status?: string; open_access_pdf?: string; relevance_score?: number; matched_terms?: string[] };
 type Readiness = {question:string;comparison:string;supporting:string;opposing:string;feasibility:string;searches:string;next_step:string;status:string};
 type Workspace = {readiness?:Partial<Readiness>;seeds:string[];idea_query:string;direction?:Direction|null;priority:string[];has_draft:boolean;version: number; sources: Source[]; selected_dois: string[]; warnings: string[]; sciencedirect_configured: boolean};
 type DocumentResult = {filename:string; suggested_terms:string[]; message:string};
@@ -130,7 +130,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
   const invalidYears = (!!yearFrom && (Number(yearFrom)<1900 || Number(yearFrom)>2100)) || (!!yearTo && (Number(yearTo)<1900 || Number(yearTo)>2100)) || (!!yearFrom && !!yearTo && Number(yearFrom)>Number(yearTo));
   const visibleSources = data.sources.filter(s => {
     if(data.seeds.includes(s.doi))return true;
-    if(guided&&!s.journal_eligible)return false;
+    if(guided&&!s.journal_eligible&&!s.user_provided)return false;
     if(openOnly&&s.is_open_access!==true)return false;
     if(elsevierOnly&&!s.publisher?.toLowerCase().includes("elsevier"))return false;
     if (!yearFrom && !yearTo) return true;
@@ -151,6 +151,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
       {!direction&&<p>Sepakati arah di Diskusi TA untuk membuka pembuatan draf AI.</p>}
     </div></div>}
     <ReadinessEditor key={data.version} path={path} version={data.version} value={data.readiness} disabled={!!pending} onSave={value=>run("readiness",()=>request<Workspace>(path+"/readiness",{method:"PUT",body:JSON.stringify({...value,version:data.version})}))}/>
+    <ImportArticles path={path} version={data.version} disabled={!!pending} onUpdate={setData}/>
     <div className="literature-inputs">
       {direction&&<details className="literature-direction"><summary>Arah TA yang disepakati</summary>
         <p>{direction.summary}</p><button type="button" className="secondary-button" disabled={!!pending} onClick={()=>editQuery(direction.keywords)}>Pulihkan kata kunci diskusi</button>
@@ -224,7 +225,7 @@ function ReadinessEditor({path,version,value,disabled,onSave}:{path:string;versi
       try {result=await send();}
       catch(e){
         if((e as {status?:number}).status!==428)throw e;
-        if(!window.confirm("Kirim pertanyaan, metadata, cuplikan abstrak, matriks artikel terpilih dan catatan kesiapan tersimpan ke model AI cloud?"))return;
+        if(!window.confirm("Kirim pertanyaan, metadata, cuplikan abstrak dan dokumen unggahan, matriks artikel terpilih serta catatan kesiapan tersimpan ke model AI cloud?"))return;
         result=await send(true);
       }
       setAnalysis(result.analysis);
@@ -242,5 +243,36 @@ function ReadinessEditor({path,version,value,disabled,onSave}:{path:string;versi
     {error&&<p role="alert">{error}</p>}
     {analysis&&<div className="proposal-review"><strong>Usulan AI · perlu diperiksa</strong><p>{scope}</p>{Object.entries(analysis).map(([key,value])=><p key={key}><strong>{key}</strong> {value}</p>)}<button type="button" disabled={disabled||busy} onClick={()=>{setData({...data,...analysis});setAnalysis(null);}}>Gunakan usulan untuk disunting</button></div>}
     <button className="secondary-button" disabled={disabled||busy} onClick={()=>void onSave(data)}>Simpan kesiapan</button>
+  </details>;
+}
+
+function ImportArticles({path,version,disabled,onUpdate}:{path:string;version:number;disabled:boolean;onUpdate:(x:Workspace)=>void}) {
+  const [doi,setDoi]=useState("");const [title,setTitle]=useState("");const [authors,setAuthors]=useState("");
+  const [venue,setVenue]=useState("");const [year,setYear]=useState("");const [file,setFile]=useState<File|null>(null);
+  const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
+  async function submit(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setNotice("");
+    try {
+      let text="";
+      if(file){
+        const result=await request<{text:string}>(path+"/import/extract?filename="+encodeURIComponent(file.name),{method:"POST",body:file,headers:{"Content-Type":"application/octet-stream"}});
+        text=result.text;
+        if(text.length>200000)throw new Error("Teks PDF terlalu panjang. Pisahkan dokumen sebelum mengunggah.");
+      }
+      const result=await request<Workspace>(path+"/import",{method:"POST",body:JSON.stringify({version,doi,title,authors,venue,year:year?Number(year):null,text})});
+      onUpdate(result);setDoi("");setTitle("");setAuthors("");setVenue("");setYear("");setFile(null);setNotice("Referensi tersimpan. Pilih artikel untuk memasukkannya ke analisis.");
+    } catch(e){setNotice((e as Error).message);} finally{setBusy(false);}
+  }
+  return <details className="literature-matrix"><summary>Tambahkan referensi yang lu temukan</summary>
+    <p>Masukkan metadata dan PDF teks yang boleh lu akses. PDF diproses sebagai teks dan disimpan dalam riset ini. Periksa izin sebelum mengirim cuplikannya ke AI cloud.</p>
+    <form onSubmit={e=>void submit(e)} className="matrix-fields">
+      <label>DOI<input required value={doi} onChange={e=>setDoi(e.target.value)}/></label>
+      <label>Judul<input required value={title} onChange={e=>setTitle(e.target.value)}/></label>
+      <label>Penulis<input value={authors} onChange={e=>setAuthors(e.target.value)}/></label>
+      <label>Jurnal<input value={venue} onChange={e=>setVenue(e.target.value)}/></label>
+      <label>Tahun<input type="number" min="1800" max="2100" value={year} onChange={e=>setYear(e.target.value)}/></label>
+      <label>PDF teks, maksimal 5 MB<input type="file" accept=".pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+      <button className="secondary-button" disabled={busy||disabled}>{busy?"Membaca…":"Simpan referensi"}</button>
+    </form>{notice&&<p role="status">{notice}</p>}
   </details>;
 }
