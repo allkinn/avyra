@@ -2,6 +2,7 @@ import os
 import re
 from starlette.responses import JSONResponse
 from backend.app.core.identity import current_owner
+from backend.app.services import closed_beta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -34,6 +35,8 @@ def root() -> dict[str, str]:
 @app.middleware("http")
 async def multiuser_guard(request, call_next):
     if os.getenv("AVYRA_MULTIUSER", "false").lower() != "true":
+        if closed_beta.enabled():
+            return JSONResponse({"detail": "Mode beta memerlukan AVYRA_MULTIUSER=true."}, status_code=503)
         return await call_next(request)
     path = request.url.path
     if request.method == "OPTIONS":

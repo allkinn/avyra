@@ -6,6 +6,7 @@ import {
   LogOut, Sparkles, Trash2, Wifi, WifiOff, X,
 } from "lucide-react";
 import { aiSettingsApi } from "./api";
+import { request } from "../../lib/api";
 import { ChatGPTLogin } from "./ChatGPTLogin";
 import type { AIConnection, AIAssignment, AIModel, AIProvider, AIProviderInfo, AIPreferences, AIUsageSummary } from "./types";
 import "./ai-settings.css";
@@ -41,6 +42,7 @@ export function AISettingsPage({ onClose }: Props) {
   const [models, setModels] = useState<AIModel[]>([]);
   const [preferences, setPreferences] = useState<AIPreferences | null>(null);
   const [usage, setUsage] = useState<AIUsageSummary | null>(null);
+  const [betaQuota,setBetaQuota]=useState<{enabled:boolean;sponsored_model?:string;daily_remaining?:number;total_remaining?:number}|null>(null);
   const [ollamaAvailable, setOllamaAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -67,7 +69,8 @@ export function AISettingsPage({ onClose }: Props) {
         aiSettingsApi.preferences(),
         aiSettingsApi.assignments(),
         aiSettingsApi.usage(),
-        aiSettingsApi.ollamaStatus(),
+        aiSettingsApi.ollamaStatus().catch(()=>({available:false})),
+        request<{enabled:boolean;sponsored_model?:string;daily_remaining?:number;total_remaining?:number}>("/ai/beta-quota").catch(()=>null),
       ]);
       const providerRows = results[0] as AIProviderInfo[];
       const connectionRows = results[1] as AIConnection[];
@@ -80,6 +83,7 @@ export function AISettingsPage({ onClose }: Props) {
       setPreferences(prefs);
       setUsage(results[5] as AIUsageSummary);
       setOllamaAvailable((results[6] as { available: boolean }).available);
+      setBetaQuota(results[7] as typeof betaQuota);
       const drafts: Record<string, AgentDraft> = {};
       for (const [key] of AGENTS) {
         const row = assignmentRows.find((item) => item.agent_key === key);
@@ -287,6 +291,7 @@ export function AISettingsPage({ onClose }: Props) {
           {error ? <div className="ai-alert error" role="alert"><AlertCircle size={16}/><span>{error}{/Batas penggunaan ChatGPT/i.test(error)&&<> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Kelola penggunaan</a></>}</span><button type="button" onClick={()=>setError("")}>Tutup</button></div> : null}
           {notice ? <div className="ai-alert success"><CheckCircle2 size={15} />{notice}<button type="button" onClick={() => setNotice("")}>Tutup</button></div> : null}
 
+          {betaQuota?.enabled&&<div className="ai-managed-note"><ShieldCheck size={16}/><span>{betaQuota.sponsored_model?`AI Sponsor Beta: ${betaQuota.sponsored_model}. Sisa hari ini ${betaQuota.daily_remaining}, sisa kuota bersama ${betaQuota.total_remaining}. Berlaku otomatis jika belum memilih model pribadi. Izinkan pemrosesan cloud untuk menggunakannya.`:"AI Sponsor Beta belum dikonfigurasi. Gunakan BYOK atau fitur tanpa AI."}</span></div>}
           <section className="ai-section">
             <div className="ai-section-title">
               <div><span>01 / PROVIDERS</span><h2>Koneksi AI</h2><p>Hubungkan API key sendiri, key operator, atau Ollama lokal.</p></div>

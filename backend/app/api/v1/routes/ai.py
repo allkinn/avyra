@@ -29,6 +29,7 @@ from backend.app.ai.providers import (
 )
 from backend.app.core.database import get_db
 from backend.app.core.identity import current_owner
+from backend.app.services import closed_beta
 from backend.app.models.ai_gateway import (
     AIAgentAssignment,
     AIModelCatalog,
@@ -248,7 +249,7 @@ def list_providers() -> list[dict]:
             "provider": provider,
             "display_name": label,
             "supports_byok": provider in CLOUD_PROVIDERS,
-            "managed_available": managed_key_configured(provider),
+            "managed_available": owner_id() == "local" and managed_key_configured(provider),
             "supports_local": provider == "ollama",
             "default_base_url": DEFAULT_BASE_URLS[provider],
         }
@@ -638,24 +639,49 @@ def ollama_models(db: Session = Depends(get_db)) -> list[dict]:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@router.get("/beta-quota")
+def beta_quota(db: Session = Depends(get_db)) -> dict:
+    if not closed_beta.enabled() or owner_id() == "local":
+        return {"enabled": False}
+    return closed_beta.remaining(db, owner_id())
+
+
 @router.post("/generate", response_model=GenerateResponse)
 def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> dict:
     project = db.get(ResearchProject, payload.project_id) if payload.project_id else None
     if payload.project_id and (project is None or (owner_id() != "local" and project.owner_id != owner_id())):
         raise HTTPException(status_code=404, detail="Project tidak ditemukan.")
-    try:
-        connection, model_id = resolve_target(
-            db,
-            owner_id=owner_id(),
-            agent_key=payload.agent_key,
-            requested_connection_id=payload.connection_id,
-            requested_model_id=payload.model_id,
-        )
-    except AIRoutingError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-
     prefs = get_or_create_preferences(db, owner_id())
-    is_cloud = connection.connection_type in {"managed", "byok", "chatgpt"}
+    beta_model = closed_beta.sponsored_model()
+    # Sponsor only acts as the default when no personal model or pinned assignment is selected.
+    assignment = db.scalar(select(AIAgentAssignment).where(
+        AIAgentAssignment.owner_id == owner_id(),
+        AIAgentAssignment.agent_key == payload.agent_key,
+    )) if prefs.mode == "advanced" else None
+    use_sponsor = (
+        owner_id() != "local" and beta_model and not prefs.default_connection_id
+        and not payload.connection_id and not payload.model_id
+        and not (assignment and assignment.selection_strategy == "pinned")
+        and prefs.performance_mode != "local"
+    )
+    if use_sponsor:
+        connection = AIProviderConnection(owner_id=owner_id(), provider="gemini",
+                                          connection_type="beta", label="AI Sponsor Beta")
+        model_id = beta_model
+    else:
+        try:
+            connection, model_id = resolve_target(
+                db,
+                owner_id=owner_id(),
+                agent_key=payload.agent_key,
+                requested_connection_id=payload.connection_id,
+                requested_model_id=payload.model_id,
+            )
+        except AIRoutingError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if owner_id() != "local" and connection.connection_type not in {"byok", "beta"}:
+        raise HTTPException(403, "Koneksi AI ini tidak tersedia dalam mode multi-pengguna.")
+    is_cloud = connection.connection_type in {"managed", "byok", "chatgpt", "beta"}
     if prefs.performance_mode == "local" and is_cloud:
         raise HTTPException(status_code=403, detail="Mode Local Only tidak mengizinkan provider cloud.")
     if is_cloud and not prefs.cloud_allowed:
@@ -673,6 +699,10 @@ def generate_text(payload: GenerateRequest, db: Session = Depends(get_db)) -> di
         max_output_tokens=payload.max_output_tokens,
         temperature=payload.temperature,
     )
+    if use_sponsor:
+        size = len((payload.system_instruction or "").encode("utf-8"))
+        size += sum(len(item.content.encode("utf-8")) for item in payload.messages)
+        closed_beta.reserve(db, owner_id(), size, payload.max_output_tokens)
     try:
         result = gateway_generate(db, request=request, connection=connection)
     except (CredentialResolverError, ProviderError) as exc:

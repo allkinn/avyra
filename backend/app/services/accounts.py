@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from backend.app.models.account import Account, AccountSession
+from backend.app.services.closed_beta import email_allowed
 from backend.app.services.account_security import hash_password, verify_password, new_session_token, session_token_hash
 
 
@@ -26,7 +27,7 @@ def create_account(db: Session, email: str, name: str, password: str) -> Account
 
 def authenticate(db: Session, email: str, password: str) -> Account | None:
     account = db.scalar(select(Account).where(Account.email == email.strip().lower()))
-    if not account or not verify_password(password, account.password_hash):
+    if not account or not email_allowed(account.email) or not verify_password(password, account.password_hash):
         return None
     return account
 
@@ -50,7 +51,8 @@ def get_session_account(db: Session, token: str) -> Account | None:
         expiry = expiry.replace(tzinfo=timezone.utc)
     if expiry <= datetime.now(timezone.utc):
         return None
-    return db.get(Account, row.account_id)
+    account = db.get(Account, row.account_id)
+    return account if account and email_allowed(account.email) else None
 
 
 def revoke_session(db: Session, token: str) -> None:

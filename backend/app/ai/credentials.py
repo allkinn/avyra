@@ -14,6 +14,12 @@ class CredentialResolverError(RuntimeError):
     pass
 
 def resolve_api_key(connection: AIProviderConnection) -> str | None:
+    if connection.connection_type == "beta":
+        from backend.app.services.closed_beta import sponsored_model
+        value = os.getenv("AVYRA_BETA_API_KEY", "").strip()
+        if connection.provider != "gemini" or not sponsored_model() or not value:
+            raise CredentialResolverError("AI sponsor beta belum dikonfigurasi.")
+        return value
     if connection.connection_type == "local":
         return None
     if connection.connection_type == "managed":
