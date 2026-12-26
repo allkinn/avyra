@@ -186,6 +186,7 @@ export function LiteratureResearch({projectId, onContinue, revising, onProposal,
         {source.matched_terms?.length ? <small>Cocok dengan: {source.matched_terms.join(", ")}</small> : <small>Belum ada kecocokan kata pada judul atau abstrak yang tersedia.</small>}
         {source.abstract ? <details><summary>Lihat abstrak</summary><p>{source.abstract}</p></details> : <small>Abstrak belum tersedia; buka artikel untuk memeriksa isi.</small>}
         <div className="literature-links"><a href={"https://doi.org/"+encodeURIComponent(source.doi)} target="_blank" rel="noopener noreferrer">Buka DOI ↗</a>{source.is_open_access===true&&source.open_access_pdf?.startsWith("https://")&&<a href={source.open_access_pdf} target="_blank" rel="noopener noreferrer">Buka / unduh akses terbuka ↗</a>}<a onClick={()=>recordCitation(projectId, source.title)} href={API_BASE_URL+path+"/citations.ris?doi="+encodeURIComponent(source.doi)} download>Unduh sitasi RIS</a>{!data.seeds.includes(source.doi)&&<button type="button" disabled={!!pending} onClick={()=>removeSource(source)}>Hapus sumber</button>}</div>
+        {data.selected_dois.includes(source.doi) && <CitationTrail path={path} doi={source.doi}/>}
         {data.selected_dois.includes(source.doi) && <MatrixEditor key={source.doi} source={source} disabled={!!pending} onSave={matrix=>run("matrix",()=>request<Workspace>(path+"/matrix?query="+encodeURIComponent(query),{method:"PUT",body:JSON.stringify({doi:source.doi,version:data.version,...matrix})}))}/>}
       </div>
     </article>)}</div>}
@@ -274,5 +275,24 @@ function ImportArticles({path,version,disabled,onUpdate}:{path:string;version:nu
       <label>PDF teks, maksimal 5 MB<input type="file" accept=".pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
       <button className="secondary-button" disabled={busy||disabled}>{busy?"Membaca…":"Simpan referensi"}</button>
     </form>{notice&&<p role="status">{notice}</p>}
+  </details>;
+}
+
+function CitationTrail({path,doi}:{path:string;doi:string}) {
+  const [papers,setPapers]=useState<{title:string;year:number|null;doi:string}[]>([]);
+  const [loading,setLoading]=useState(false);const [notice,setNotice]=useState("");
+  async function find(direction:string){
+    setLoading(true);setNotice("");setPapers([]);
+    try{
+      const result=await request<{papers:{title:string;year:number|null;doi:string}[];message:string}>(path+"/citation-trail?doi="+encodeURIComponent(doi)+"&direction="+direction);
+      setPapers(result.papers);setNotice(result.papers.length?result.message:"Belum ada artikel yang ditemukan.");
+    }catch(e){setNotice((e as Error).message);}finally{setLoading(false);}
+  }
+  return <details><summary>Telusuri hubungan sitasi</summary>
+    <p>Cari artikel yang dirujuk atau mengutip sumber ini. Tinjau kecocokannya sebelum ditambahkan.</p>
+    <button type="button" disabled={loading} onClick={()=>void find("references")}>Referensi artikel</button>
+    <button type="button" disabled={loading} onClick={()=>void find("citations")}>Artikel yang mengutip</button>
+    {loading&&<p role="status">Mencari…</p>}{notice&&<p role="status">{notice}</p>}
+    <ul>{papers.map((p,i)=><li key={i}>{p.title} · {p.year||"tahun tidak tersedia"} {p.doi&&<a href={"https://doi.org/"+encodeURIComponent(p.doi)} target="_blank" rel="noopener noreferrer">{p.doi} ↗</a>}</li>)}</ul>
   </details>;
 }

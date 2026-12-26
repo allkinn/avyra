@@ -276,3 +276,58 @@ def test_import_reference_with_text_and_duplicate_doi(client):
     assert updated.json()["sources"][0]["number"] == source["number"]
     assert client.post(url + "/import", json={**payload, "version": 2, "doi": "javascript:foo"}).status_code == 422
     assert client.post(url + "/import/extract?filename=doc.txt", content=b"some text").status_code == 422
+
+
+def test_citation_trail_uses_only_existing_doi_and_handles_rate_limit(client, monkeypatch):
+    from backend.app.api.v1.routes import literature
+
+    pid = create_project(client)["id"]
+    complete_discovery(client, pid)
+    url = f"/api/v1/projects/{pid}/literature"
+    client.post(url + "/import", json={"version": 0, "doi": "10.1234/base", "title": "Base paper"}).raise_for_status()
+    assert client.get(url + "/citation-trail", params={"doi": "10.9999/other"}).status_code == 422
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": [{"citedPaper": {"title": "Earlier study", "year": 2020,
+                      "externalIds": {"DOI": "10.1234/previous"}}}]}
+
+    monkeypatch.setattr(literature.requests, "get", lambda *a, **kw: Response())
+    result = client.get(url + "/citation-trail", params={"doi": "10.1234/base", "direction": "references"})
+    result.raise_for_status()
+    assert result.json()["papers"][0]["doi"] == "10.1234/previous"
+
+    def limited(*args, **kwargs):
+        response = requests.Response()
+        response.status_code = 429
+        raise requests.HTTPError(response=response)
+
+    import requests
+    monkeypatch.setattr(literature.requests, "get", limited)
+    assert client.get(url + "/citation-trail", params={"doi": "10.1234/base"}).status_code == 502
+
+
+def test_search_cache_scoped_and_failed_results_not_cached(monkeypatch):
+    from datetime import date
+    from backend.app.api.v1.routes import literature
+
+    literature._search_cache.clear()
+    calls = []
+
+    def search(query, start, end, limit, providers):
+        calls.append(query)
+        return [{"title": "Paper"}], ([] if query != "fail" else ["HTTP 429"])
+
+    monkeypatch.setattr(literature, "search_all", search)
+    args = (date(2020, 1, 1), date(2024, 12, 31), 25, ["Crossref"])
+    first, _ = literature.cached_search("project-a", "solar", *args)
+    first[0]["title"] = "Changed"
+    again, _ = literature.cached_search("project-a", "solar", *args)
+    assert again[0]["title"] == "Paper" and calls == ["solar"]
+    literature.cached_search("project-b", "solar", *args)
+    literature.cached_search("project-a", "fail", *args)
+    literature.cached_search("project-a", "fail", *args)
+    assert calls == ["solar", "solar", "fail", "fail"]

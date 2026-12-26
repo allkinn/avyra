@@ -3,6 +3,9 @@ from __future__ import annotations
 import os
 import json
 import re
+import time
+from copy import deepcopy
+from threading import Lock
 from collections import Counter
 from datetime import date
 from urllib.parse import quote, urlparse
@@ -26,6 +29,30 @@ from backend.app.services.text_upload import read_text_upload, document_context
 from litreview.sources import deduplicate_papers, normalize_doi, search_all
 
 router = APIRouter(prefix="/projects/{project_id}/literature", tags=["literature research"])
+_search_cache = {}
+_cache_lock = Lock()
+CACHE_SECONDS = 600
+CACHE_MAX_ENTRIES = 64
+
+
+def cached_search(project_id, query, start, end, limit, providers):
+    # Cache only complete provider responses and scope the query to the project.
+    key = (project_id, " ".join(query.casefold().split()), start, end, limit, tuple(providers), id(search_all))
+    now = time.monotonic()
+    with _cache_lock:
+        entry = _search_cache.get(key)
+        if entry and entry[0] > now:
+            return deepcopy(entry[1]), []
+        _search_cache.pop(key, None)
+    papers, warnings = search_all(query, start, end, limit, providers)
+    if not warnings:
+        with _cache_lock:
+            if len(_search_cache) >= CACHE_MAX_ENTRIES:
+                _search_cache.pop(next(iter(_search_cache)))
+            _search_cache[key] = (time.monotonic() + CACHE_SECONDS, deepcopy(papers))
+    return papers, warnings
+
+
 MAX_ARTICLE_PDF = 20 * 1024 * 1024
 STOPWORDS = set("the and for with from that this study research using based system systems using analysis results data a an of in on to is are was as by or we its their paper article method metode penelitian untuk yang dengan dan dari pada adalah suatu serta terhadap dalam secara ini itu telah dapat dilakukan oleh berdasarkan jurnal hasil sebagai pengaruh menggunakan terhadap sistem perancangan pengembangan".split())
 DOI = re.compile(r"10\.\d{4,9}/[^\s<>\"']+")
@@ -203,7 +230,7 @@ def get_literature(project_id: str, query: str = "", db: Session = Depends(get_d
 
 
 def guided_search(db, row, payload, query, start, end):
-    papers, warnings = search_all(query, start, end, 60, ["OpenAlex OA", "Semantic Scholar", "Europe PMC"])
+    papers, warnings = cached_search(row.project_id, query, start, end, 60, ["OpenAlex OA", "Semantic Scholar", "Europe PMC"])
     if len(warnings) >= 3 and not papers:
         raise HTTPException(502, warnings[0])
     seeds = row.sections["_seeds"]
@@ -261,7 +288,7 @@ def search(project_id: str, payload: SearchInput, db: Session = Depends(get_db))
     if row.sections.get("_seeds"):
         return guided_search(db, row, payload, query, start_date, end_date)
     try:
-        papers, warnings = search_all(query, start_date, end_date, 25, ["Crossref", "OpenAlex", "Semantic Scholar", "Europe PMC"])
+        papers, warnings = cached_search(project_id, query, start_date, end_date, 25, ["Crossref", "OpenAlex", "Semantic Scholar", "Europe PMC"])
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Pencarian literatur gagal. Sumber sebelumnya tetap tersimpan.") from exc
     base_failed = len(warnings) >= 4
@@ -391,6 +418,43 @@ def select_sources(project_id: str, payload: SelectionInput, query: str = "", db
         raise HTTPException(status_code=422, detail="Pilih sumber dari hasil pencarian yang tersedia.")
     return snapshot(save(db, row, payload.version, selected_dois=payload.dois, review="",
                          sections=selection_notes(row, payload.dois)), query[:300])
+
+
+@router.get("/citation-trail")
+def citation_trail(project_id: str, doi: str, direction: str = "references", db: Session = Depends(get_db)):
+    row = workspace(db, project_id)
+    doi = normalize_doi(doi)
+    if not DOI.fullmatch(doi) or doi not in {s.get("doi") for s in row.sources}:
+        raise HTTPException(422, "Pilih DOI dari sumber yang tersimpan.")
+    if direction not in ("references", "citations"):
+        raise HTTPException(422, "Jenis penelusuran tidak dikenali.")
+    headers = {"User-Agent": "Avyra/0.1.0"}
+    api_key = os.getenv("SEMANTIC_SCHOLAR_API_KEY", "").strip()
+    if api_key:
+        headers["x-api-key"] = api_key
+    try:
+        response = requests.get(
+            "https://api.semanticscholar.org/graph/v1/paper/DOI:" + quote(doi, safe="") + "/" + direction,
+            params={"fields": "title,year,externalIds,url", "limit": 20}, headers=headers, timeout=20)
+        response.raise_for_status()
+        result = response.json()
+    except requests.RequestException as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        raise HTTPException(502, f"Semantic Scholar tidak tersedia{f' (HTTP {status})' if status else ''}. Coba lagi nanti.") from exc
+    except ValueError as exc:
+        raise HTTPException(502, "Respons Semantic Scholar tidak terbaca.") from exc
+    field = "citedPaper" if direction == "references" else "citingPaper"
+    papers = []
+    for edge in result.get("data") or []:
+        paper = edge.get(field) if isinstance(edge, dict) else None
+        if not isinstance(paper, dict) or not paper.get("title"):
+            continue
+        external = paper.get("externalIds") or {}
+        found_doi = normalize_doi(external.get("DOI") or "")
+        papers.append({"title": str(paper["title"])[:1000], "year": paper.get("year"),
+                       "doi": found_doi if DOI.fullmatch(found_doi) else ""})
+    return {"papers": papers, "direction": direction, "source": "Semantic Scholar",
+            "message": "Daftar terbatas pada data yang tersedia. Periksa artikel sebelum digunakan."}
 
 
 @router.post("/readiness/analyze")
