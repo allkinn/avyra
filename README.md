@@ -42,6 +42,8 @@ Discovery uses offline guidance by default. Enable **Gunakan model AI** to route
 ## Run locally
 Requirements: Python 3.11+ and Node.js 20+.
 
+The optional legacy Streamlit app and spreadsheet exporters require `pip install -e ".[legacy]"`. The development setup includes these dependencies.
+
 ~~~bash
 git pull origin main
 ./dev.sh
