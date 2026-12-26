@@ -8,7 +8,8 @@
     "backend": {
       "root": ".",
       "framework": "fastapi",
-      "entrypoint": "backend.app.main:app"
+      "entrypoint": "backend.app.main:app",
+      "buildCommand": "alembic -c backend/alembic.ini upgrade head"
     }
   },
   "rewrites": [
