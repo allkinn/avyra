@@ -55,6 +55,16 @@ def test_register_login_session_logout(client, monkeypatch):
     assert client.post(path + "/login", json={"email":"mahasiswa@example.org", "password":"kata sandi yang aman"}).status_code == 200
 
 
+def test_short_password_registration_and_login(client, monkeypatch):
+    monkeypatch.setenv("AVYRA_COOKIE_SECURE", "false")
+    path = "/api/v1/account"
+    payload = {"email": "short@example.org", "name": "Mahasiswa", "password": "abc"}
+    assert client.post(path + "/register", json={**payload, "password": ""}).status_code == 422
+    assert client.post(path + "/register", json=payload).status_code == 201
+    assert client.post(path + "/logout").status_code == 200
+    assert client.post(path + "/login", json={"email": payload["email"], "password": "abc"}).status_code == 200
+
+
 def test_multiuser_project_and_ai_isolation(monkeypatch):
     from fastapi.testclient import TestClient
     from sqlalchemy import create_engine

@@ -6,7 +6,9 @@ type Account = {id:string; name:string; email:string};
 const AccountContext = createContext<Account|null>(null);
 export const useAccount = () => useContext(AccountContext);
 async function accountRequest(path:string, data?:object):Promise<Account> {
-  const response=await fetch(API_BASE_URL+"/account/"+path,{method:data?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined});
+  let response: Response;
+  try { response=await fetch(API_BASE_URL+"/account/"+path,{method:data?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined}); }
+  catch { throw new Error("Tidak bisa terhubung ke server Avyra. Periksa koneksi atau konfigurasi alamat API, lalu coba lagi."); }
   if(!response.ok){let message="Tidak bisa terhubung. Coba lagi.";try {const result=await response.json();if(typeof result.detail==="string")message=result.detail;} catch {} throw new Error(message);}
   return response.json();
 }
@@ -28,8 +30,8 @@ export function AccountGate({children}:{children:React.ReactNode}) {
     {register&&<label>Nama<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
     {register&&beta&&<label>Kode undangan beta<input type="password" value={invite} onChange={e=>setInvite(e.target.value)} autoComplete="off" maxLength={128} required/></label>}
     <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" maxLength={254} required/></label>
-    <label>Kata sandi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} minLength={register?12:1} maxLength={256} required/></label>
-    {register&&<small>Gunakan setidaknya 12 karakter.</small>}{error&&<p role="alert" className="account-error">{error}</p>}
+    <label>Kata sandi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} maxLength={256} required/></label>
+    {register&&<small>Gunakan kata sandi unik yang sulit ditebak.</small>}{error&&<p role="alert" className="account-error">{error}</p>}
     <button type="submit" disabled={busy}>{busy?"Memproses…":register?"Buat akun":"Masuk"}</button>
     <button type="button" className="account-switch" onClick={()=>{setRegister(!register);setError("");}}>{register?"Sudah punya akun? Masuk":"Belum punya akun? Daftar"}</button>
   </form></main>;

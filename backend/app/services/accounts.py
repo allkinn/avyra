@@ -13,8 +13,8 @@ def create_account(db: Session, email: str, name: str, password: str) -> Account
     email, name = email.strip().lower(), name.strip()
     if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise ValueError("Alamat email tidak valid.")
-    if not 1 <= len(name) <= 80 or not 12 <= len(password) <= 256:
-        raise ValueError("Isi nama dan gunakan kata sandi 12–256 karakter.")
+    if not 1 <= len(name) <= 80 or not 1 <= len(password) <= 256:
+        raise ValueError("Isi nama dan kata sandi (maksimal 256 karakter).")
     account = Account(email=email, display_name=name, password_hash=hash_password(password))
     db.add(account)
     try:
