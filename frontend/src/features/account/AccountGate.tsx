@@ -13,17 +13,20 @@ async function accountRequest(path:string, data?:object):Promise<Account> {
 export function AccountGate({children}:{children:React.ReactNode}) {
   const [account,setAccount]=useState<Account|null>(null), [checking,setChecking]=useState(true), [register,setRegister]=useState(false), [busy,setBusy]=useState(false), [error,setError]=useState("");
   const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState("");
+  const [beta,setBeta]=useState(false), [invite,setInvite]=useState("");
+  useEffect(()=>{fetch(API_BASE_URL+"/account/beta-status",{credentials:"include"}).then(r=>r.ok?r.json():null).then(v=>setBeta(v?.enabled===true)).catch(()=>{});},[]);
   useEffect(()=>{accountRequest("me").then(setAccount).catch(()=>setAccount(null)).finally(()=>setChecking(false));},[]);
   useEffect(()=>{const handler=()=>{void accountRequest("logout",{}).then(()=>{setAccount(null);setPassword("");sessionStorage.removeItem("avyra.account.id");}).catch(()=>setError("Gagal keluar. Coba lagi."));};window.addEventListener("avyra-logout",handler);return()=>window.removeEventListener("avyra-logout",handler);},[]);
   useEffect(()=>{const expired=()=>{setAccount(null);setPassword("");sessionStorage.removeItem("avyra.account.id");setError("Sesi habis. Masuk kembali untuk melanjutkan.");};window.addEventListener("avyra-session-expired",expired);return()=>window.removeEventListener("avyra-session-expired",expired);},[]);
   if(checking)return <div className="account-page">Memuat…</div>;
   if(account) { sessionStorage.setItem("avyra.account.id", account.id); return <AccountContext.Provider value={account}>{children}</AccountContext.Provider>; }
-  return <main className="account-page"><form className="account-card" onSubmit={e=>{e.preventDefault();setBusy(true);setError("");void accountRequest(register?"register":"login",register?{email,password,name}:{email,password}).then(async()=>{
+  return <main className="account-page"><form className="account-card" onSubmit={e=>{e.preventDefault();setBusy(true);setError("");void accountRequest(register?"register":"login",register?{email,password,name,...(beta?{invite_code:invite}:{})}:{email,password}).then(async()=>{
       try { setAccount(await accountRequest("me")); }
       catch { setError("Akun berhasil diproses, tapi sesi tidak tersimpan. Pastikan Avyra dibuka dengan alamat yang sama dengan API dan cookie diizinkan, lalu masuk kembali."); setRegister(false); }
     }).catch(e=>setError(e.message)).finally(()=>setBusy(false));}}>
     <div className="account-mark"><img src="/favicon.svg" alt="" /></div><h1>{register?"Buat akun Avyra":"Selamat datang di Avyra"}</h1><p>{register?"Mulai ruang riset lu.":"Masuk untuk melanjutkan riset lu."}</p>
     {register&&<label>Nama<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>}
+    {register&&beta&&<label>Kode undangan beta<input type="password" value={invite} onChange={e=>setInvite(e.target.value)} autoComplete="off" maxLength={128} required/></label>}
     <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" maxLength={254} required/></label>
     <label>Kata sandi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?"new-password":"current-password"} minLength={register?12:1} maxLength={256} required/></label>
     {register&&<small>Gunakan setidaknya 12 karakter.</small>}{error&&<p role="alert" className="account-error">{error}</p>}

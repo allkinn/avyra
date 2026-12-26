@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
+from backend.app.services import closed_beta
 from backend.app.services.accounts import authenticate, create_account, issue_session, get_session_account, revoke_session
 
 router = APIRouter(prefix="/account", tags=["account"])
@@ -33,6 +34,7 @@ class Login(BaseModel):
 
 class Register(Login):
     name: str = Field(max_length=80)
+    invite_code: str | None = Field(default=None, max_length=128)
 
 
 def expose(account):
@@ -42,9 +44,16 @@ def expose(account):
 def set_session(response: Response, token: str):
     response.set_cookie(COOKIE, token, max_age=7*86400, httponly=True, samesite="lax", secure=os.getenv("AVYRA_COOKIE_SECURE", "true").lower() == "true", path="/")
 
+@router.get("/beta-status")
+def beta_status():
+    return {"enabled": closed_beta.enabled()}
+
+
 @router.post("/register", status_code=201)
 def register(payload: Register, request: Request, response: Response, db: Session = Depends(get_db)):
     limit_attempts(request)
+    if not closed_beta.invite_valid(payload.email, payload.invite_code):
+        raise HTTPException(403, "Pendaftaran beta memerlukan email dan kode undangan yang valid.")
     try:
         account = create_account(db, payload.email, payload.name, payload.password)
     except ValueError as exc:

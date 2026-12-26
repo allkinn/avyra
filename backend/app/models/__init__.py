@@ -1,3 +1,4 @@
+from backend.app.models.closed_beta import BetaCounter
 from backend.app.models.ideas import IdeaRoom
 from backend.app.models.account import Account, AccountSession
 from backend.app.models.discussion import Discussion
@@ -8,6 +9,6 @@ from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 
 __all__ = [
-    "Account", "AccountSession", "AIAgentAssignment", "AIModelCatalog", "AIPreference", "AIProviderConnection",
+    "BetaCounter", "Account", "AccountSession", "AIAgentAssignment", "AIModelCatalog", "AIPreference", "AIProviderConnection",
     "AIUsageEvent", "Discussion", "IdeaRoom", "ProjectMessage", "ResearchProject", "SupervisorReview", "ProposalWorkspace",
 ]
