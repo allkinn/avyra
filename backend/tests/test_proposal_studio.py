@@ -16,13 +16,14 @@ def ready(client):
 def test_topic_checks_and_approval_gate(client):
     pid=client.post('/api/v1/projects',json={}).json()['id']
     root=f'/api/v1/projects/{pid}'
-    assert client.get(root+'/proposal').status_code == 409
+    assert client.get(root+'/proposal').status_code == 200
     for text in ['sensor suhu','elektronika','eksperimen','laboratorium','500 ribu','empat bulan','tidak ada']:
         client.post(root+'/discovery/messages',json={'content':text})
     assert client.get(root+'/proposal').status_code == 200
     for topic in ['wleee wleee wleee sensor suhu ini', 'haha haha haha haha']:
         assert client.post(root+'/submit-to-supervisor',json={'topic_brief':topic}).status_code == 422
     assert client.post(root+'/submit-to-supervisor',json={'topic_brief':'Pengukuran suhu menggunakan sensor digital untuk pengamatan lingkungan.'}).status_code == 200
+    assert client.patch(root, json={'topic_brief':'Topik lain tanpa membuka kembali.'}).status_code == 409
     assert client.post(root+'/supervisor-reviews',json={'feedback_text':'wleee','decision':'approved'}).status_code == 422
     assert client.get(root).json()['current_stage']=='awaiting_supervisor'
 

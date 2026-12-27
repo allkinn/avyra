@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, LoaderCircle, Search, Sparkles, X } from "lucide-react";
 import { API_BASE_URL, request } from "../../lib/api";
+import type { ResearchProject } from "../../types";
 import "./proposal.css";
 
 type Source = { doi:string; number:number; title:string; authors:string; year:number|null; venue:string; abstract:string };
@@ -14,12 +15,14 @@ type Workspace = {seeds:string[];direction?:{summary:string}|null;version:number
 const labels:Record<keyof Sections,string> = {bab1:"BAB I · Pendahuluan",bab2:"BAB II · Tinjauan pustaka",bab3:"BAB III · Metodologi"};
 const empty:Sections={bab1:"",bab2:"",bab3:""};
 
-export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:string;topic:string|null;onOpenSettings:()=>void}) {
+export function ProposalStudio({projectId, topic, canEditTopic, onTopicSaved, onOpenSettings}:{projectId:string;topic:string|null;canEditTopic:boolean;onTopicSaved:(project:ResearchProject)=>void;onOpenSettings:()=>void}) {
   const path="/projects/"+encodeURIComponent(projectId)+"/proposal";
   const draftKey="avyra.proposal.draft."+projectId;
   const [data,setData]=useState<Workspace|null>(null);
   const [sections,setSections]=useState<Sections>(empty);
   const [query,setQuery]=useState("");
+  const [topicDraft,setTopicDraft]=useState(topic??"");
+  const [savingTopic,setSavingTopic]=useState(false);
   const [feedback,setFeedback]=useState("");
   const [chapters,setChapters]=useState<(keyof Sections)[]>([]);
   const [pending,setPending]=useState<ActionKind|null>(null);
@@ -109,6 +112,15 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
     const next={...sections,[key]:value};setSections(next);setDirty(true);
     if(data)cache(next,data.version);
   }
+  async function saveTopic(){
+    if(savingTopic)return;
+    setSavingTopic(true);setError("");setNotice("");
+    try{
+      const result=await request<ResearchProject>("/projects/"+encodeURIComponent(projectId),{method:"PATCH",body:JSON.stringify({topic_brief:topicDraft.trim()})});
+      onTopicSaved(result);setNotice("Topik tersimpan. Periksa kembali kesesuaiannya dengan sumber dan draf.");
+    }catch(e){setError(e instanceof Error?e.message:"Topik belum tersimpan.");}
+    finally{setSavingTopic(false);}
+  }
   if(!data)return <section className="panel proposal-editor"><h2>Proposal Studio</h2>{error?<div role="alert" className="proposal-load-error"><AlertCircle size={18}/><span>{error}</span><button type="button" onClick={()=>setReload(value=>value+1)}>Coba lagi</button></div>:<p className="proposal-loading" role="status"><LoaderCircle className="spin" size={17}/> Memuat proposal...</p>}</section>;
   const contentExists=Object.values(sections).some(x=>x.trim());
   const combined=Object.values(sections).join("\n");
@@ -117,7 +129,9 @@ export function ProposalStudio({projectId, topic, onOpenSettings}:{projectId:str
   return <section className="proposal-editor panel">
     <div className="section-kicker">PROPOSAL STUDIO</div><h2>Susun proposal Bab I–III</h2>
     {data.direction&&<div className="proposal-review"><strong>Arah TA dari diskusi</strong><p>{data.direction.summary}</p></div>}
-    <p>Topik yang dicatat untuk pembimbing: <strong>{topic||"Belum ada ringkasan topik"}</strong></p>
+    <label>Topik atau ide penelitian<textarea value={topicDraft} maxLength={8000} rows={3} readOnly={!canEditTopic} onChange={e=>setTopicDraft(e.target.value)} placeholder="Ceritakan topik, masalah, atau ide penelitian lu..."/></label>
+    {canEditTopic?<button type="button" className="secondary-button" disabled={savingTopic||busy||topicDraft.trim()===(topic??"")} onClick={()=>void saveTopic()}>{savingTopic?"Menyimpan...":"Simpan topik"}</button>:<p>Untuk mengubah topik yang sudah diajukan, buka kembali topik melalui tombol Perbaiki topik.</p>}
+    <p>Topik tersimpan: <strong>{topic||"Belum ada"}</strong>{data.direction&&!topic&&" · arah dari diskusi yang disepakati akan digunakan."}</p>
     <p className="proposal-warning">Pencarian memakai metadata dan abstrak Crossref jika tersedia. Periksa relevansi dan isi artikel lengkap sebelum memakai sitasi. Struktur resmi prodi belum dikonfirmasi. Bila topik pernah diperbaiki, pastikan draf dan sumber masih sesuai persetujuan terbaru.</p>
     {(pending||error||notice)&&<div className={"proposal-toast "+(error?"is-error":notice?"is-success":"is-loading")} role={error?"alert":"status"} aria-live={error?"assertive":"polite"}>
       {error?<AlertCircle size={19}/>:notice?<CheckCircle2 size={19}/>:<LoaderCircle size={19} className="spin"/>}

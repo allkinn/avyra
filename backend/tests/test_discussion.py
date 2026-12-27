@@ -17,7 +17,7 @@ PLAN = {
 def start(client):
     pid = create_project(client)["id"]
     root = "/api/v1/projects/" + pid
-    assert client.get(root + "/discussion").status_code == 409
+    assert client.get(root + "/discussion").status_code == 200
     complete_discovery(client, pid)
     return root
 

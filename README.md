@@ -4,13 +4,13 @@
   <p>Your AI Research Supervisor — a guided research journey for university students.</p>
 </div>
 
-> Avyra starts with a conversation, not a document upload. Students can arrive without a research idea, title, or proposal.
+> Students can start with Discovery, literature, discussion, or an editable proposal, with or without a research idea.
 
 ## Student journey
-1. **Discovery chat:** learn interests, skills, experience, method preferences, lab/equipment access, budget, timeline, and constraints.
-2. **Research exploration:** open **Diskusi TA** for optional personalized coaching, or start with a literature search.
+1. **Choose a starting point:** use Discovery without a topic, or open literature, discussion, or proposal directly.
+2. **Research exploration:** search literature without AI or use **Diskusi TA** for AI-assisted coaching. Discovery remains available throughout.
 3. **Supervisor approval loop:** prepare a concept note, record real supervisor feedback, revise, resubmit, and repeat until approval is explicitly reported.
-4. **Proposal generation:** prepare Bab I–III for consultation as soon as Discovery is complete.
+4. **Proposal generation:** prepare Bab I–III for consultation when a topic or approved discussion and sources are available.
 5. **Proposal review:** check academic consistency, methods, ethics/safety, and citations; continue revisions with supervisor feedback.
 
 The current approved Sarjana Fisika proposal template and proposal-stage rubric are still unverified. Avyra must not claim a generic structure is official Unhas format.
@@ -26,7 +26,7 @@ The current approved Sarjana Fisika proposal template and proposal-stage rubric 
 Legacy Streamlit and data/litreview.db remain during migration.
 
 ## Implemented workflow foundation
-- First visit shows a conversation-first welcome screen; no upload required.
+- First visit lets students choose a starting point; no upload required.
 - Guided prompts collect interests, skills, methods, facilities, budget, timeline, and constraints.
 - Discovery messages and student context persist per project.
 - Clarifications stay in chat without advancing the profile. In offline mode, use `catat: <answer>` to confirm a relevant term the rules missed. Use **Ubah** to reopen a field before supervisor submission.
@@ -35,7 +35,9 @@ Legacy Streamlit and data/litreview.db remain during migration.
 - A submitted or approved topic can be reopened for revision. Earlier approval no longer unlocks progress, while existing reviews and proposal drafts are retained for comparison.
 - Supervisor feedback rounds are numbered and persisted.
 - Requested revisions can be marked resubmitted, and further rounds can continue.
-- Proposal Studio opens after Discovery. Topic and proposal decisions are recorded separately. It supports Crossref literature search, selecting sources, AI-generated editable chapters, AI review, saving, and DOCX export.
+- Proposal Studio can open before Discovery. Topic and proposal decisions are recorded separately. It supports Crossref literature search, selecting sources, AI-generated editable chapters, AI review, saving, and DOCX export.
+
+Discovery can propose the research interest from an approved discussion or selected article titles. With a configured AI model, the user can request additional profile suggestions drawn only from exact quotations in their last five discussion messages. Each suggestion requires explicit approval and never overwrites an existing answer. The model does not receive journal metadata as evidence of personal skills or resources, though its categorization can still be wrong. Cloud transfer follows the usual confirmation settings. Only excerpts of messages are analyzed, not attached full documents.
 
 Discovery uses offline guidance by default. Enable **Gunakan model AI** to route a turn through the Discovery agent in AI Settings. The model receives the current message, excerpts from up to five recent messages, and the project profile. Cloud permission and confirmation follow AI Settings. Topic ranking and automatic feedback rewriting remain future stages. Proposal generation and review need a configured model in AI Settings. Crossref search sends the entered keywords to Crossref. The model receives the topic, student profile, selected source metadata and available abstracts, and supervisor feedback. Cloud processing follows the configured AI permissions and confirmation settings. Review receives the saved draft and selected source metadata and abstracts. Crossref metadata and abstracts do not replace checking full articles, and the proposal template is not yet verified.
 
@@ -101,7 +103,7 @@ Open **AI Settings** from the left sidebar to add a BYOK or managed connection, 
 
 An approved summary supplies editable search terms. Searching with automatic selection enabled picks up to ten matching results using year, open access and publisher filters. Explicit selections and exclusions survive searches. Check extra articles manually up to the 100-record workspace capacity. The first draft action uses the approved direction and selected sources, with abstracts shortened to fit model input. It never replaces an existing saved draft.
 
-After Discovery, the literature tab searches Crossref and OpenAlex and ranks saved articles by exact keyword overlap in titles and available abstracts; this is not an AI or semantic relevance score. An optional PDF with a text layer, DOCX, or TXT (up to 5 MB) can be processed locally to suggest search terms; review them before searching. Only the submitted query is sent to metadata providers. The keyword extractor in the literature tab does not retain uploaded files or text. Selected DOI records are shared with Proposal Studio and can be revisited during supervisor revisions. Open-access status comes from source metadata and may be unknown; journal quartile remains unknown until a properly licensed, dated and field-specific source is available.
+The literature tab searches Crossref, OpenAlex, Semantic Scholar, and Europe PMC and ranks saved articles by exact keyword overlap in titles and available abstracts; this is not an AI or semantic relevance score. An optional PDF with a text layer, DOCX, or TXT (up to 5 MB) can be processed locally to suggest search terms; review them before searching. Only the submitted query is sent to metadata providers. The keyword extractor in the literature tab does not retain uploaded files or text. Selected DOI records are shared with Proposal Studio and can be revisited during supervisor revisions. Open-access status comes from source metadata and may be unknown; journal quartile remains unknown until a properly licensed, dated and field-specific source is available.
 
 The optional year filter is sent to the search providers and filters the displayed saved sources without deleting them. Records with unknown years are hidden while filtering. Selected references can be downloaded as RIS for reference managers, individually or in a batch; available metadata should be checked for completeness.
 

@@ -72,8 +72,6 @@ class Answer(BaseModel):
 
 def context(db, project_id):
     project = require_project(db, project_id)
-    if project.current_stage == "discovery":
-        raise HTTPException(409, "Selesaikan Discovery untuk memulai diskusi.")
     return project, db.get(Discussion, project_id)
 
 
@@ -99,7 +97,7 @@ def view(project, row):
 
 def persist(db, project, row, version, profile, **values):
     db.refresh(project)
-    if project.current_stage == "discovery" or project.student_context != profile:
+    if project.student_context != profile:
         raise HTTPException(409, CONFLICT)
     values.update(version=version + 1, profile=profile)
     if row is None:
