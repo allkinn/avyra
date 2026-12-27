@@ -83,7 +83,7 @@ export function ProjectDialog({
     element.showModal();
     return () => element.close();
   }, []);
-  useEffect(() => dialog.current?.querySelector("input")?.select(), [mode]);
+  useEffect(() => dialog.current?.querySelector("input")?.select(), [mode.kind]);
   const removing = mode.kind === "delete";
   return (
     <dialog
