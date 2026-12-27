@@ -86,6 +86,19 @@ def test_bad_config_fails_closed(beta, monkeypatch):
     assert a.get(PREFIX + "/projects").status_code == 503
 
 
+def test_public_beta_allows_signup_and_keeps_projects_private(beta, monkeypatch):
+    monkeypatch.setenv("AVYRA_PUBLIC_BETA", "true")
+    a, b = beta
+    assert a.get(PREFIX + "/account/beta-status").json() == {"enabled": False}
+    assert register(a, "new-one@example.org", None).status_code == 201
+    assert register(b, "new-two@example.org", None).status_code == 201
+    project = a.post(PREFIX + "/projects", json={})
+    assert project.status_code == 201
+    assert b.get(PREFIX + "/projects/" + project.json()["id"]).status_code == 404
+    assert a.post(PREFIX + "/account/logout").status_code == 200
+    assert a.post(PREFIX + "/account/login", json={"email": "new-one@example.org", "password": "sandi beta panjang"}).status_code == 200
+
+
 def test_sponsor_opt_in_fixed_model_and_attempt_limits(beta, monkeypatch):
     from backend.app.api.v1.routes import ai
     a, b = beta

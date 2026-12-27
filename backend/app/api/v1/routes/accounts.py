@@ -46,7 +46,7 @@ def set_session(response: Response, token: str):
 
 @router.get("/beta-status")
 def beta_status():
-    return {"enabled": closed_beta.enabled()}
+    return {"enabled": closed_beta.enabled() and not closed_beta.public_registration()}
 
 
 @router.post("/register", status_code=201)

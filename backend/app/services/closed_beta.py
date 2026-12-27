@@ -21,6 +21,10 @@ def enabled() -> bool:
     return os.getenv("AVYRA_CLOSED_BETA", "false").lower() == "true"
 
 
+def public_registration() -> bool:
+    return enabled() and os.getenv("AVYRA_PUBLIC_BETA", "false").lower() == "true"
+
+
 def invite_hashes() -> dict[str, str]:
     # Invalid configuration fails closed; never expose email addresses or hashes.
     try:
@@ -40,11 +44,11 @@ def invite_hashes() -> dict[str, str]:
 
 
 def email_allowed(email: str) -> bool:
-    return not enabled() or email.strip().lower() in invite_hashes()
+    return not enabled() or public_registration() or email.strip().lower() in invite_hashes()
 
 
 def invite_valid(email: str, code: str | None) -> bool:
-    if not enabled():
+    if not enabled() or public_registration():
         return True
     expected = invite_hashes().get(email.strip().lower(), "")
     supplied = hashlib.sha256((code or "").strip().encode("utf-8")).hexdigest()
