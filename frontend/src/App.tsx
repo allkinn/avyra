@@ -81,7 +81,7 @@ export default function App() {
   const openProject=useCallback(async(row:ResearchProject)=>{
     const [chat,rounds]=await Promise.all([api.discovery(row.id),api.supervisorReviews(row.id)]);
     localStorage.setItem("avyra.active",row.id);
-    setTopicAssessment("");setMessage(readDraft(row.id,"message")??"");setFeedback(readDraft(row.id,"feedback")??"");setRevisionSummary(readDraft(row.id,"revision")??"");setDecision(readDraft(row.id,"decision")==="approved"?"approved":"changes_requested");setUseAI(false);
+    setTopicAssessment("");setSuggestionNotice("");setMessage(readDraft(row.id,"message")??"");setFeedback(readDraft(row.id,"feedback")??"");setRevisionSummary(readDraft(row.id,"revision")??"");setDecision(readDraft(row.id,"decision")==="approved"?"approved":"changes_requested");setUseAI(false);
     setProject(row);setTopicBrief(readDraft(row.id,"topic")??row.topic_brief??"");
     setDiscovery(chat);setReviews(rounds);
     const savedView=localStorage.getItem("avyra.view."+row.id);
@@ -152,7 +152,7 @@ export default function App() {
         if(!window.confirm("Kirim pesan ini, lima pesan terakhir, dan profil Discovery ke penyedia cloud pilihan lu?"))return;
         next=await send(true);
       }
-      setDiscovery(next);if(next.completed)setView("ideas");if(!field){setMessage("");writeDraft(project.id,"message","");}
+      setDiscovery(next);setSuggestions(items=>items.filter(item=>!next.student_context[item.field]));if(next.completed)setView("ideas");if(!field){setMessage("");writeDraft(project.id,"message","");}
       const updated=await api.project(project.id);setProject(updated);await refreshProjects();
     }catch(e){setError(e instanceof Error?e.message:"Pesan gagal disimpan.");}
     finally{setBusy(false);}
