@@ -686,6 +686,12 @@ svg { display: block; }
 
 .research-dialog .dialog-close {position:absolute;top:12px;right:12px;width:36px;height:36px;justify-content:center;padding:0;margin:0;background:transparent}
 .research-dialog h2 {padding-right:32px}
+.research-dialog form {display:grid;gap:18px}
+.research-dialog form label {display:grid;gap:8px;min-width:0;color:var(--text);line-height:1.4}
+.research-dialog form label input,.research-dialog form label select {margin:0;min-width:0;min-height:44px}
+.research-dialog form .dialog-controls {margin-top:2px}
+.research-dialog form .dialog-controls button {flex:1;min-width:0;min-height:44px;margin:0}
+@media(max-width:360px){.research-dialog{width:calc(100vw - 24px);padding:20px}.research-dialog form{gap:16px}}
 
 .error-banner{position:fixed;z-index:45;right:24px;bottom:24px;width:min(410px,calc(100vw - 32px));margin:0;padding:15px;background:#341d24;border-color:#79444e;color:#ffccd1;box-shadow:0 16px 55px #000a;font-size:13px;line-height:1.45}
 @media(max-width:780px){.error-banner{right:16px;bottom:16px}}
