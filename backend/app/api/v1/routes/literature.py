@@ -141,9 +141,7 @@ def rank(source: dict, query: str) -> tuple[int, list[str]]:
 
 
 def workspace(db: Session, project_id: str) -> ProposalWorkspace:
-    project = require_project(db, project_id)
-    if project.current_stage == "discovery":
-        raise HTTPException(status_code=409, detail="Selesaikan Discovery sebelum membuka riset literatur.")
+    require_project(db, project_id)
     row = db.get(ProposalWorkspace, project_id)
     if row is None:
         row = ProposalWorkspace(project_id=project_id, sources=[], selected_dois=[], sections={}, review="", version=0)

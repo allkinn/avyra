@@ -3,7 +3,7 @@ import { FolderOpen, Ellipsis, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { ResearchProject } from "./types";
 
 export type ProjectAction =
-  { kind: "create" } | { kind: "rename" | "delete" | "manage"; row: ResearchProject };
+  { kind: "create"; entry?: "discovery" | "literature" | "discussion" | "proposal" } | { kind: "rename" | "delete" | "manage"; row: ResearchProject };
 
 export function ProjectList({
   projects,
@@ -83,7 +83,7 @@ export function ProjectDialog({
     element.showModal();
     return () => element.close();
   }, []);
-  useEffect(() => dialog.current?.querySelector("input")?.select(), [mode]);
+  useEffect(() => dialog.current?.querySelector("input")?.select(), [mode.kind]);
   const removing = mode.kind === "delete";
   return (
     <dialog
@@ -139,7 +139,7 @@ export function ProjectDialog({
               permanen. Tindakan ini tidak bisa dibatalkan.
             </p>
           ) : (
-            <label>
+            <><label>
               Nama riset
               <input
                 required
@@ -148,7 +148,14 @@ export function ProjectDialog({
                 disabled={busy}
                 onChange={(e) => setTitle(e.target.value)}
               />
-            </label>
+            </label>{mode.kind === "create" && <label>Mulai dari
+              <select value={mode.entry ?? "discovery"} onChange={e => setMode({kind:"create", entry:e.target.value as "discovery" | "literature" | "discussion" | "proposal"})}>
+                <option value="discovery">Belum punya topik · Discovery</option>
+                <option value="literature">Cari literatur</option>
+                <option value="discussion">Diskusi ide TA</option>
+                <option value="proposal">Susun proposal</option>
+              </select>
+            </label>}</>
           )}
           {error && <p role="alert">{error}</p>}
           <div className="dialog-controls">

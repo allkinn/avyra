@@ -1,9 +1,11 @@
 from __future__ import annotations
 from backend.app.services.discovery_guidance import clarify, offline, model_guidance, normalize
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from backend.app.models.conversation import ProjectMessage
-from backend.app.models.project import ResearchProject
+from backend.app.models.project import ResearchProject, utc_now
+from backend.app.models.discussion import Discussion
+from backend.app.models.proposal import ProposalWorkspace
 
 DISCOVERY_QUESTIONS = [
     (
@@ -101,6 +103,73 @@ def get_state(db: Session, project_id: str) -> dict:
         ],
         "student_context": project.student_context or {},
     }
+
+
+def suggestions(db: Session, project_id: str) -> list[dict[str, str]]:
+    """Offer traceable research context; never infer personal resources or skills."""
+    project = _project(db, project_id)
+    if (project.student_context or {}).get("interests") or project.current_stage != "discovery":
+        return []
+    discussion = db.get(Discussion, project_id)
+    if discussion and discussion.profile == project.student_context and discussion.approvals:
+        approved = discussion.approvals[-1]
+        summary = str(approved.get("summary") or "").strip()
+        if approved.get("version") == discussion.version and summary:
+            return [{"field": "interests", "source": "discussion", "value": summary[:1000]}]
+    workspace = db.get(ProposalWorkspace, project_id)
+    if workspace:
+        selected = set(workspace.selected_dois or [])
+        titles = [str(s.get("title") or "").strip() for s in (workspace.sources or [])
+                  if s.get("doi") in selected and str(s.get("title") or "").strip()][:3]
+        if titles:
+            return [{"field": "interests", "source": "literature", "value": ("Literatur yang ingin diteliti: " + "; ".join(titles))[:1000]}]
+    return []
+
+
+def apply_suggestion(db: Session, project_id: str, source: str, value: str, field: str = "interests") -> dict:
+    project = _project(db, project_id)
+    messages = _seed(db, project)
+    db.refresh(project)
+    previous_updated_at = project.updated_at
+    context = dict(project.student_context or {})
+    previous_context = dict(context)
+    discussion = db.get(Discussion, project_id) if source in {"discussion", "discussion_quote"} else None
+    discussion_version = discussion.version if discussion and discussion.profile == previous_context else None
+    allowed = set(dict(DISCOVERY_QUESTIONS))
+    if field not in allowed or context.get(field) or project.current_stage != "discovery":
+        raise ValueError("Jawaban ini sudah terisi atau Discovery telah selesai.")
+    if source == "discussion_quote":
+        valid = bool(discussion and len(value.strip()) >= 3 and any(
+            value in str(turn.get("text") or "") for turn in discussion.turns or []
+        ))
+    else:
+        valid = field == "interests" and any(s["source"] == source and s["value"] == value for s in suggestions(db, project_id))
+    if not valid:
+        raise ValueError("Usulan berubah atau jawaban sudah terisi. Muat ulang sebelum menyimpan.")
+    context[field] = value
+    stage = project.current_stage
+    if messages[-1].discovery_field == field:
+        next_field, question = next(((k, q) for k, q in DISCOVERY_QUESTIONS if k not in context), ("complete", ""))
+        if next_field == "complete":
+            stage = "topic_exploration"
+            question = COMPLETE_MESSAGE
+        db.add(ProjectMessage(project_id=project.id, role="assistant", content=question, discovery_field=next_field))
+    result = db.execute(update(ResearchProject).where(
+        ResearchProject.id == project.id, ResearchProject.current_stage == "discovery",
+        ResearchProject.updated_at == previous_updated_at,
+    ).values(student_context=context, current_stage=stage, updated_at=utc_now()))
+    if result.rowcount != 1:
+        db.rollback()
+        raise ValueError("Profil berubah di tab lain. Muat ulang sebelum menyimpan usulan.")
+    if discussion_version is not None:
+        changed = db.execute(update(Discussion).where(
+            Discussion.project_id == project.id, Discussion.version == discussion_version,
+        ).values(profile=context))
+        if changed.rowcount != 1:
+            db.rollback()
+            raise ValueError("Diskusi berubah di tab lain. Muat ulang sebelum menyimpan usulan.")
+    db.commit()
+    return get_state(db, project_id)
 
 
 def revisit(db: Session, project_id: str, field: str) -> dict:

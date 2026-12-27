@@ -15,7 +15,7 @@ def test_literature_selection_survives_revision_and_becomes_proposal_sources(cli
 
     project_id = create_project(client)["id"]
     root = "/api/v1/projects/" + project_id
-    assert client.get(root + "/literature").status_code == 409
+    assert client.get(root + "/literature").status_code == 200
     complete_discovery(client, project_id)
     data = client.get(root + "/literature").json()
     assert data["version"] == 0

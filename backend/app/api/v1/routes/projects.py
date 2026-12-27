@@ -84,6 +84,10 @@ def update_project(
         )
 
     changes = payload.model_dump(exclude_unset=True)
+    if ("topic_brief" in changes and changes["topic_brief"] is not None
+            and changes["topic_brief"] != project.topic_brief
+            and project.current_stage not in {"discovery", "topic_exploration", "topic_validation"}):
+        raise HTTPException(status_code=409, detail="Buka kembali topik sebelum mengubah usulan yang sudah diajukan.")
     for field, value in changes.items():
         if value is not None:
             setattr(project, field, value)

@@ -666,7 +666,7 @@ svg { display: block; }
 .research-dialog h2 {font-size:20px;margin:0 0 18px}
 .research-dialog p {font-size:13px;color:var(--muted);line-height:1.6}
 .research-dialog strong {color:var(--text)}
-.research-dialog input,.research-dialog button {display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:9px;background:var(--surface-2);color:var(--text)}
+.research-dialog input,.research-dialog select,.research-dialog button {display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;margin-top:9px;background:var(--surface-2);color:var(--text)}
 .research-dialog input {background:var(--bg)}
 .research-dialog button:hover {background:var(--surface-3)}
 .research-dialog .remove,.research-dialog [role=alert] {color:#ff92a1}

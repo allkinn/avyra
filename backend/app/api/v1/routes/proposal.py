@@ -8,7 +8,7 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import exists, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,7 +18,6 @@ from backend.app.api.v1.routes.literature import selection_notes
 from backend.app.api.v1.routes.supervisor import require_project
 from backend.app.core.database import get_db
 from backend.app.models.project import utc_now
-from backend.app.models.project import ResearchProject
 from backend.app.models.proposal import ProposalWorkspace
 from backend.app.models.supervisor_review import SupervisorReview
 from litreview.sources import search_crossref
@@ -76,8 +75,6 @@ class AIRequest(BaseModel):
 
 def workspace(db, project_id):
     project = require_project(db, project_id)
-    if project.current_stage == "discovery":
-        raise HTTPException(status_code=409, detail="Selesaikan Discovery sebelum membuka proposal.")
     row = db.get(ProposalWorkspace, project_id)
     if row is None:
         row = ProposalWorkspace(project_id=project_id, sources=[], selected_dois=[], sections={}, review="", version=0)
@@ -95,11 +92,7 @@ def workspace(db, project_id):
 
 def save(db, row, version, **values):
     values.update(version=version + 1, updated_at=utc_now())
-    allowed_stage = exists(select(ResearchProject.id).where(
-        ResearchProject.id == ProposalWorkspace.project_id,
-        ResearchProject.current_stage != "discovery",
-    ))
-    result = db.execute(update(ProposalWorkspace).where(ProposalWorkspace.project_id == row.project_id, ProposalWorkspace.version == version, allowed_stage).values(**values))
+    result = db.execute(update(ProposalWorkspace).where(ProposalWorkspace.project_id == row.project_id, ProposalWorkspace.version == version).values(**values))
     if result.rowcount != 1:
         db.rollback()
         raise HTTPException(status_code=409, detail="Draf telah berubah di tab lain. Muat ulang sebelum menyimpan.")
@@ -221,6 +214,8 @@ def generate(project_id: str, payload: AIRequest, db: Session = Depends(get_db))
     refs = selected_sources(row)
     if not refs:
         raise HTTPException(status_code=422, detail="Cari dan pilih sedikitnya satu sumber dahulu.")
+    if project.current_stage == "discovery" and not row.sections.get("_seeds") and not (project.topic_brief or "").strip() and not confirmed_plan(db, project):
+        raise HTTPException(status_code=422, detail="Simpan topik penelitian atau sepakati arah di Diskusi TA sebelum membuat draf.")
     reviews = db.scalars(select(SupervisorReview).where(SupervisorReview.project_id == project_id).order_by(SupervisorReview.round_number)).all()
     instruction = ("Susun draf proposal penelitian berbahasa Indonesia yang matang, runtut, dan siap disunting. "
         "Balas JSON valid saja tanpa markdown dengan kunci bab1, bab2, bab3; setiap nilai teks berisi beberapa paragraf dan subbab bernomor. "
