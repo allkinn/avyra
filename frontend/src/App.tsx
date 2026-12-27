@@ -175,7 +175,7 @@ export default function App() {
       let found:DiscoverySuggestion[];
       try{found=await run();}catch(e){
         if(!(e instanceof Error)||!("status" in e)||e.status!==428)throw e;
-        if(!window.confirm("Kirim hingga lima pesan terakhir yang lu tulis di Diskusi TA ke penyedia AI untuk mencari kutipan profil?"))return;
+        if(!window.confirm("Kirim cuplikan hingga lima pesan terakhir yang lu tulis di Diskusi TA ke penyedia AI untuk mencari kutipan profil?"))return;
         found=await run(true);
       }
       setSuggestions(items=>[...items.filter(item=>item.source!=="discussion_quote"),...found]);
@@ -306,7 +306,7 @@ export default function App() {
               onClick={()=>setView(id)}><Icon size={16}/><span>{label}</span></button>)}
           </nav>
           {view==="discovery"?<section className="discovery-layout"><div className="chat-panel">
-            {!discovery?.completed&&<div className="discovery-complete"><div><strong>Lengkapi dari Diskusi TA</strong><small>AI mencari kutipan dari lima pesan terakhir yang lu tulis. Periksa setiap usulan sebelum disimpan; informasi dari jurnal bukan fakta pribadi.</small>{suggestionNotice&&<span role="status">{suggestionNotice}</span>}</div><button type="button" disabled={busy} onClick={()=>void analyzeDiscussionForDiscovery()}>{busy?"Memproses...":"Cari usulan dengan AI"}</button></div>}
+            {!discovery?.completed&&<div className="discovery-complete"><div><strong>Lengkapi dari Diskusi TA</strong><small>AI mencari kutipan dari hingga lima pesan terakhir yang lu tulis, maksimal 2.000 karakter per pesan. Periksa setiap usulan sebelum disimpan; informasi dari jurnal bukan fakta pribadi.</small>{suggestionNotice&&<span role="status">{suggestionNotice}</span>}</div><button type="button" disabled={busy} onClick={()=>void analyzeDiscussionForDiscovery()}>{busy?"Memproses...":"Cari usulan dengan AI"}</button></div>}
             {suggestions.map(s=><div className="discovery-complete" key={s.source+":"+s.field}><div><strong>{discoveryNames[s.field]??s.field} · {s.source==="discussion_quote"?"kutipan diskusi":s.source==="discussion"?"diskusi yang disepakati":"referensi terpilih"}</strong><span>{s.value}</span><small>Periksa dulu. Perubahan profil dapat meminta peninjauan ulang arah diskusi.</small></div><button type="button" disabled={busy} onClick={()=>void acceptDiscoverySuggestion(s)}>Gunakan di Discovery</button></div>)}
             <div className="chat-panel-header"><div className="chat-avatar"><Sparkles size={18}/></div><div><strong>Avyra Discovery</strong><small>Pendampingan awal · Fisika Elektronika & Instrumentasi</small></div><span className="guided-pill">{useAI?"AI":"LOKAL"}</span></div>
             <div ref={chatBox} role="log" className="chat-messages">{discovery?.messages.map(item=><div className={"chat-message "+item.role} key={item.id}>{item.role==="assistant"?<div className="message-avatar"><Sparkles size={14}/></div>:null}<div className="message-bubble"><div>{item.role==="assistant"?<AIText text={item.content}/>:item.content}</div><small>{item.role==="assistant"?"Avyra":"Lu"}</small></div></div>)}{!discovery?<div className="empty-state">Memuat percakapan...</div>:null}</div>
